@@ -62,6 +62,8 @@ After implementation:
 4. Identify potential limitations.
 5. Update project documentation.
 6. Suggest a conventional commit message.
+7. Write the phase lesson in `docs/study/phase-N-<name>.md` (Portuguese): what was done, concepts with backend analogies, decisions and why, evidence/results, pitfalls, interview questions.
+8. Deliver the prompt to start the next phase in a new conversation (also stored at the end of that lesson file), and teach the phase in the chat before closing it.
 
 ## Technical Stack
 
