@@ -1,6 +1,6 @@
 # ADR 0002: Model selection and API budget
 
-Status: Accepted (2026-12-07), pending Phase 1 technical verification
+Status: Accepted (2026-12-07); items 1-2 verified 2026-12-07, item 3 partially (see Verification results)
 
 ## Context
 The project needs one paid, low-cost LLM for both architectures. Free tiers were rejected: daily request limits (reported ~500/day by third-party sources, unconfirmed by the provider) are below the ~600 calls of a full pilot run, rate limits distort latency, and cost would have to be estimated instead of measured.
@@ -25,3 +25,10 @@ A small model is a realistic production-cost baseline but not the strongest; mod
 
 ## Evidence
 Estimated ~US$0.30 per full 150-trial run, ~US$2-3 total including dev and reruns. Estimate only; actual consumption will come from trial records.
+
+## Verification results (2026-12-07, `scripts/verify_model.py`, anthropic SDK 2.18.0)
+- Reported model ID equals the requested `claude-haiku-5-5`; the ID is dateless, so no dated snapshot exists to pin. Docs state the underlying model stays constant for the life of the ID; this was not independently verified.
+- `temperature` cannot be set: the SDK 2.18.0 `Messages.create()` signature has no `temperature`, `top_p` or `top_k`, and sending `temperature=0` raw via `extra_body` was rejected by the API with 400 "Extra inputs are not permitted". Sampling is not controllable. Consequence: non-determinism cannot be reduced; the 3 repetitions and case-level analysis carry that burden, and this is a documented limitation.
+- Tool calling works (a `get_purchase` tool call with `purchase_id='P-100'` was emitted).
+- Not yet verified: structured output behavior and `langchain-anthropic` / LangGraph compatibility (Phase 3).
+- Usage of the plain call: 17 input / 4 output tokens.

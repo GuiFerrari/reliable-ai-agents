@@ -50,11 +50,12 @@ def main() -> int:
     print(f"reported model  : {reply.model}")
     print(f"usage           : in={reply.usage.input_tokens} out={reply.usage.output_tokens}")
 
-    # 2. Can temperature be set to 0?
+    # 2. Can temperature be set to 0? SDK 2.x has no `temperature` parameter,
+    # so send it raw via extra_body to see what the API itself says.
     try:
         client.messages.create(
             **base,
-            temperature=0,
+            extra_body={"temperature": 0},
             messages=[{"role": "user", "content": "Reply with the word: ok"}],
         )
         print("temperature=0   : ACCEPTED")
