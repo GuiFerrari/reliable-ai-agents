@@ -20,6 +20,15 @@
 | pytest | Jest/Vitest |
 | Docker Compose Postgres | Local service dependency, same image in CI |
 
+## Phase 2 notes (domain and tools)
+| Concept | Backend analogy | Evidence |
+|---|---|---|
+| Append-only ledger | Event table / outbox | `ledger_entries`, no uniqueness on purchase |
+| Idempotency key (partial unique + ON CONFLICT) | Stripe `Idempotency-Key` | `test_payments.py`: 8 threads, same key -> 1 entry |
+| Harness-owned context | Request-scoped auth context | `ToolContext`; LLM schema has no `customer_id` |
+| Pure policy function | Domain service without I/O | `policy.py`, boundary tests |
+| Check-then-act race | TOCTOU | V1 exposure, measured in Phase 5 |
+
 ## Session template
 - Concept:
 - What problem it solves:

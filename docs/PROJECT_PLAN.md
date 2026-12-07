@@ -18,7 +18,7 @@ The MVP measures safety and integrity controls, not fault tolerance (timeouts, r
 |---|---|---|---:|
 | 0 Planning | Approved policy and design | Done | 2-3 |
 | 1 Setup | Python, uv, Postgres (Docker), CI skeleton, git init, model/pricing verification | Tests and lint run; model pinned | 3-5 |
-| 2 Domain | Fixtures, tools, PSP-like ledger, injectable clock | Policy and tool tests pass | 6-9 |
+| 2 Domain | Fixtures, tools, PSP-like ledger, injectable clock | Policy and tool tests pass (done, ADR 0004) | 6-9 |
 | 3 Baseline | V1 tool-calling agent | Valid refund works end to end | 4-6 |
 | 4 Reliable | V2 LangGraph, validation, idempotency | Policy and concurrency tests pass | 8-12 |
 | 5 Evaluation | Dev + held-out datasets, runner, raw results | Reproducible pilot, both versions | 8-12 |

@@ -74,8 +74,7 @@ After implementation:
 - LangSmith
 - Pydantic
 - PostgreSQL
-- SQLAlchemy
-- Alembic
+- psycopg 3 (direct SQL; SQLAlchemy not adopted, ADR 0004)
 - Pytest
 - Ruff
 - Docker
