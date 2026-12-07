@@ -1,0 +1,15 @@
+# Local Postgres for tests and benchmark. Synthetic data only.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: reliable
+      POSTGRES_PASSWORD: reliable
+      POSTGRES_DB: reliable
+    ports:
+      - "5433:5432"  # 5433 avoids clashing with a local Postgres on 5432
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reliable"]
+      interval: 2s
+      timeout: 3s
+      retries: 15

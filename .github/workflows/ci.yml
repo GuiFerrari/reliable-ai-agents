@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: reliable
+          POSTGRES_PASSWORD: reliable
+          POSTGRES_DB: reliable
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U reliable"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      # No LLM calls in CI: only deterministic tests.
+      - run: uv run pytest
