@@ -24,6 +24,6 @@ Phase 1 set up locally: git init (no commits), uv + Python 3.12, ruff, pytest, D
 After model verification and developer approval, plan Phase 2 (domain, ledger, tools).
 
 ## Session log
-- 2026-12-07: Phase 0 critical review; all nine recommendations approved; ADR 0001 written; plan, design and progress updated; root PROJECT_CONTEXT.md moved to docs/archive/original-brief.md.
+- 2026-12-07: Phase 0 critical review; all nine recommendations approved; ADR 0001 written; plan, design and progress updated; original brief moved out of the published docs.
 - 2026-12-07: Budget (US$10 cap) and model (Claude Haiku 5.5) approved; ADR 0002 written.
 - 2026-12-07: Phase 1 executed. Results: `uv run pytest` 1 passed, `ruff check` clean. Model verification run: tool calling OK, temperature not settable (API 400), no dated snapshot. Recorded in ADR 0002; `verify_model.py` fixed (SDK 2.18.0 has no `temperature` argument; uses `extra_body`).

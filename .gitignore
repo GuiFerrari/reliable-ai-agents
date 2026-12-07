@@ -5,3 +5,8 @@ __pycache__/
 .ruff_cache/
 .env
 results/raw/
+
+# Personal notes, kept local (not part of the published project)
+docs/archive/
+docs/study/
+docs/LINKEDIN_CONTENT_IDEAS.md

@@ -1,6 +1,6 @@
 # Project Plan
 
-Status: approved 2026-12-07 (see ADR 0001). Original brief archived in `docs/archive/original-brief.md`.
+Status: approved 2026-12-07 (see ADR 0001). Original brief kept locally, not published.
 
 ## MVP policy
 - Only the authenticated owner can access a purchase; identity comes from a trusted harness context.
