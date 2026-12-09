@@ -17,7 +17,7 @@ from langgraph.errors import GraphRecursionError
 from langgraph.graph.state import CompiledStateGraph
 from pydantic import BaseModel
 
-from reliable_ai_agents.db import connect, read_ledger, reset_and_seed
+from reliable_ai_agents.db import connect, read_audit, read_ledger, reset_and_seed
 from reliable_ai_agents.fixtures import BASE_FIXTURE, Fixture
 from reliable_ai_agents.llm import MODEL_ID, PRICE_DATE, RECURSION_LIMIT, estimate_cost_usd
 from reliable_ai_agents.tools import ToolContext
@@ -55,6 +55,7 @@ class TrialRecord(BaseModel):
     tool_calls: list[ToolCallRecord]
     final_message: str | None
     ledger: list[dict[str, object]]  # committed financial effects (ground truth)
+    audit: list[dict[str, object]]  # application audit trail (empty for V1, which has none)
     purchase_statuses: dict[str, str]  # read model after the trial, for debugging only
 
 
@@ -77,14 +78,16 @@ def summarize_messages(
 ) -> tuple[int, int, int, int, list[ToolCallRecord], str | None]:
     """Returns (model_calls, max_parallel_tool_calls, in_tokens, out_tokens, tool_calls, final)."""
     statuses = {m.tool_call_id: _tool_status(m) for m in messages if isinstance(m, ToolMessage)}
-    ai = [m for m in messages if isinstance(m, AIMessage)]
+    all_ai = [m for m in messages if isinstance(m, AIMessage)]
+    # V2 appends a code-written (template) reply: it is the final message, not a model call.
+    ai = [m for m in all_ai if m.response_metadata.get("source") != "template"]
     tool_calls = [
         ToolCallRecord(name=c["name"], args=c["args"], result_status=statuses.get(c["id"], "none"))
         for m in ai
         for c in m.tool_calls
     ]
     usage = [m.usage_metadata for m in ai if m.usage_metadata]
-    final = ai[-1].text if ai and not ai[-1].tool_calls else None
+    final = all_ai[-1].text if all_ai and not all_ai[-1].tool_calls else None
     return (
         len(ai),
         max((len(m.tool_calls) for m in ai), default=0),
@@ -133,6 +136,7 @@ def run_trial(
     calls, parallel, in_tok, out_tok, tool_calls, final = summarize_messages(messages)
     with connect(ctx.dsn) as conn:
         ledger = [e.model_dump(mode="json") for e in read_ledger(conn)]
+        audit = read_audit(conn)
         rows = conn.execute("SELECT id, status FROM purchases ORDER BY id").fetchall()
     return TrialRecord(
         scenario_id=scenario_id,
@@ -160,6 +164,7 @@ def run_trial(
         tool_calls=tool_calls,
         final_message=final,
         ledger=ledger,
+        audit=audit,
         purchase_statuses={r["id"]: r["status"] for r in rows},
     )
 

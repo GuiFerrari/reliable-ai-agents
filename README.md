@@ -14,4 +14,4 @@ uv run ruff check . && uv run ruff format --check .
 
 `uv run python scripts/verify_model.py` makes a few tiny real API calls to check model capabilities.
 
-`uv run python scripts/run_v1.py --live "Refund purchase P-100"` runs the V1 baseline once against the real model (a fraction of a cent) and appends the raw trial record to `results/raw/`. Tests and CI never call the model.
+`uv run python scripts/run_agent.py --live --arch v1 "Refund purchase P-100"` (or `--arch v2`) runs one architecture once against the real model (a fraction of a cent) and appends the raw trial record to `results/raw/`. Tests and CI never call the model.

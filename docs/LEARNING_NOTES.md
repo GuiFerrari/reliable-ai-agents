@@ -39,6 +39,16 @@
 | Scripted fake model | Provider test double | `tests/fakes.py` |
 | Trial record | Structured request log / audit row | `trial.py` |
 
+## Phase 4 notes (reliable agent V2)
+| Concept | Backend analogy | Evidence |
+|---|---|---|
+| LLM proposes, code decides | Controller validates a client DTO before the service acts | `reliable.py` `validate` |
+| Structured output | Typed DTO parse at the boundary | `RefundProposal`, spike |
+| LangGraph conditional edges | State machine / saga with guards | `build_reliable_agent` |
+| Derived idempotency key | Server-computed `Idempotency-Key` | `refund_idempotency_key`, barrier test |
+| Append-only audit table | Audit log with immutability trigger | `audit_events` |
+| Barrier-forced race | Deterministic concurrency test | `test_concurrent_identical_requests...` |
+
 ## Session template
 - Concept:
 - What problem it solves:

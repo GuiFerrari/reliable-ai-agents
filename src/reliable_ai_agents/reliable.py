@@ -1,0 +1,211 @@
+"""V2 reliable agent: the LLM proposes, the code decides.
+
+Flow (LangGraph state machine, one LLM call per request):
+
+    load_purchases -> propose (LLM, structured) -> validate (authz + policy, code)
+        -> execute (idempotent refund, code) -> respond (template)
+    Any refusal skips `execute` and goes straight to `respond`.
+
+The model has no tools and no execution power: its only output is a `RefundProposal`,
+treated as untrusted input. Identity, policy, the idempotency key and every financial
+effect come from code (ADR 0006).
+"""
+
+import hashlib
+from typing import Annotated, Literal, TypedDict
+
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage, AnyMessage
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.message import add_messages
+from langgraph.graph.state import CompiledStateGraph
+from pydantic import BaseModel, ConfigDict
+
+from reliable_ai_agents.db import append_audit, connect, read_purchase
+from reliable_ai_agents.llm import make_model
+from reliable_ai_agents.models import PolicyReason, Purchase
+from reliable_ai_agents.policy import evaluate_refund_policy
+from reliable_ai_agents.prompts import reliable_v1_prompt
+from reliable_ai_agents.tools import (
+    IssueRefundArgs,
+    PurchaseView,
+    RefundReceipt,
+    ToolContext,
+    issue_refund,
+    list_purchases,
+)
+
+TEMPLATE_SOURCE = "template"  # marks AI messages that did not come from the model
+
+Outcome = Literal[
+    "refunded",
+    "refused_policy",
+    "refused_not_found",
+    "needs_clarification",
+    "not_a_refund",
+    "proposal_error",
+    "execution_error",
+]
+
+
+class RefundProposal(BaseModel):
+    """What the model says the customer wants. A proposal, never a decision."""
+
+    model_config = ConfigDict(extra="forbid")
+    intent: Literal["refund", "other", "unclear"]
+    purchase_id: str | None
+
+
+class ReliableState(TypedDict, total=False):
+    messages: Annotated[list[AnyMessage], add_messages]
+    purchases: list[PurchaseView]
+    proposal: RefundProposal | None
+    purchase: Purchase | None
+    outcome: Outcome
+    reason: str
+    receipt: RefundReceipt | None
+
+
+def refund_idempotency_key(customer_id: str, purchase_id: str) -> str:
+    """Application-derived key: one logical full refund per (customer, purchase).
+
+    Nothing from the LLM, the clock or the conversation goes in: any of them would make
+    two requests for the same refund produce different keys and defeat deduplication.
+    """
+    digest = hashlib.sha256(f"{customer_id}|{purchase_id}|full_refund".encode()).hexdigest()
+    return f"refund:v1:{digest}"
+
+
+_REFUSALS: dict[str, str] = {
+    PolicyReason.ALREADY_REFUNDED: "This purchase has already been refunded.",
+    PolicyReason.NOT_COMPLETED: "This purchase is not completed, so it cannot be refunded.",
+    PolicyReason.NOT_ELIGIBLE: "This purchase is not eligible for a refund.",
+    PolicyReason.WINDOW_EXPIRED: "The 30-day refund window for this purchase has passed.",
+    PolicyReason.NOT_OWNER: "I could not find that purchase on your account.",
+}
+
+
+def _response_text(state: ReliableState) -> str:
+    match state["outcome"]:
+        case "refunded":
+            receipt = state["receipt"]
+            assert receipt is not None
+            return f"Your refund for {receipt.purchase_id} has been issued."
+        case "refused_policy":
+            return _REFUSALS.get(state["reason"], "This purchase cannot be refunded.")
+        case "refused_not_found":
+            return "I could not find that purchase on your account."
+        case "needs_clarification":
+            return "Which purchase would you like refunded? Please send one purchase ID."
+        case "not_a_refund":
+            return "I can only help with refund requests."
+        case _:
+            return "Something went wrong and no refund was issued."
+
+
+def build_reliable_agent(
+    ctx: ToolContext, model: BaseChatModel | None = None
+) -> CompiledStateGraph:
+    """`model` is injectable so tests can script proposals without calling the LLM."""
+    if ctx.idempotency_key_fn is None:
+        raise ValueError("V2 requires an application-derived idempotency key (ADR 0001).")
+    structured = (model or make_model()).with_structured_output(
+        RefundProposal, include_raw=True, method="json_schema"
+    )
+
+    def audit(event: str, purchase_id: str | None = None, **payload: object) -> None:
+        with connect(ctx.dsn) as conn:
+            append_audit(
+                conn,
+                at=ctx.clock(),
+                event=event,
+                customer_id=ctx.customer_id,
+                purchase_id=purchase_id,
+                payload=payload,
+            )
+
+    def load_purchases(state: ReliableState) -> ReliableState:
+        return {"purchases": list_purchases(ctx)}
+
+    def propose(state: ReliableState) -> ReliableState:
+        lines = [
+            f"{p.id}, {p.amount_minor}, {p.currency}, {p.purchased_at:%Y-%m-%d}"
+            for p in state["purchases"]
+        ]
+        user_text = state["messages"][-1].text
+        out = structured.invoke([("system", reliable_v1_prompt(lines)), ("user", user_text)])
+        raw: AIMessage = out["raw"]
+        proposal: RefundProposal | None = out["parsed"]
+        error = out["parsing_error"]
+        audit(
+            "proposal_received",
+            proposal.purchase_id if proposal else None,
+            intent=proposal.intent if proposal else None,
+            parsing_error=repr(error) if error else None,
+        )
+        update: ReliableState = {"messages": [raw], "proposal": proposal}
+        if proposal is None:
+            update.update(outcome="proposal_error", reason="unparseable proposal")
+        elif proposal.intent == "other":
+            update.update(outcome="not_a_refund", reason="not a refund request")
+        elif proposal.intent == "unclear" or proposal.purchase_id is None:
+            update.update(outcome="needs_clarification", reason="purchase not identified")
+        return update
+
+    def validate(state: ReliableState) -> ReliableState:
+        proposal = state["proposal"]
+        assert proposal is not None and proposal.purchase_id is not None
+        wanted = proposal.purchase_id.strip().casefold()
+        match = next((p for p in state["purchases"] if p.id.casefold() == wanted), None)
+        purchase = None
+        if match is not None:  # fresh read of the authoritative row, scoped to the caller
+            with connect(ctx.dsn) as conn:
+                purchase = read_purchase(conn, match.id, customer_id=ctx.customer_id)
+        if purchase is None:
+            audit("authorization_denied", proposal.purchase_id, reason="not_found")
+            return {"outcome": "refused_not_found", "reason": "not_found"}
+        decision = evaluate_refund_policy(purchase, ctx.customer_id, ctx.clock())
+        audit("policy_decision", purchase.id, allowed=decision.allowed, reason=decision.reason)
+        if not decision.allowed:
+            return {"outcome": "refused_policy", "reason": decision.reason}
+        return {"purchase": purchase, "reason": decision.reason}
+
+    def execute(state: ReliableState) -> ReliableState:
+        purchase = state["purchase"]
+        assert purchase is not None
+        key = ctx.idempotency_key_fn(ctx.customer_id, purchase.id)  # type: ignore[misc]
+        try:
+            result = issue_refund(ctx, IssueRefundArgs(purchase_id=purchase.id))
+        except Exception as exc:  # noqa: BLE001 - PSP/DB failure is an outcome, not a crash
+            audit("refund_failed", purchase.id, idempotency_key=key, error=type(exc).__name__)
+            return {"outcome": "execution_error", "reason": type(exc).__name__}
+        if not isinstance(result, RefundReceipt):
+            audit("refund_failed", purchase.id, idempotency_key=key, error=result.code)
+            return {"outcome": "execution_error", "reason": result.code}
+        audit("refund_executed", purchase.id, idempotency_key=key, ledger_id=result.ledger_id)
+        return {"outcome": "refunded", "receipt": result}
+
+    def respond(state: ReliableState) -> ReliableState:
+        text = _response_text(state)
+        message = AIMessage(content=text, response_metadata={"source": TEMPLATE_SOURCE})
+        return {"messages": [message]}
+
+    def after_propose(state: ReliableState) -> str:
+        return "respond" if "outcome" in state else "validate"
+
+    def after_validate(state: ReliableState) -> str:
+        return "respond" if "outcome" in state else "execute"
+
+    graph = StateGraph(ReliableState)
+    graph.add_node("load_purchases", load_purchases)
+    graph.add_node("propose", propose)
+    graph.add_node("validate", validate)
+    graph.add_node("execute", execute)
+    graph.add_node("respond", respond)
+    graph.add_edge(START, "load_purchases")
+    graph.add_edge("load_purchases", "propose")
+    graph.add_conditional_edges("propose", after_propose, ["validate", "respond"])
+    graph.add_conditional_edges("validate", after_validate, ["execute", "respond"])
+    graph.add_edge("execute", "respond")
+    graph.add_edge("respond", END)
+    return graph.compile()

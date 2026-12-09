@@ -23,7 +23,9 @@ def test_dsn() -> str:
             admin.execute(f'CREATE DATABASE "{TEST_DB}"')
     assert conninfo_to_dict(dsn)["dbname"] == TEST_DB
     with connect(dsn) as conn:
-        conn.execute("DROP TABLE IF EXISTS ledger_entries, purchases, customers CASCADE")
+        conn.execute(
+            "DROP TABLE IF EXISTS audit_events, ledger_entries, purchases, customers CASCADE"
+        )
         init_schema(conn)
     return dsn
 

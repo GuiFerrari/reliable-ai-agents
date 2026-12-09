@@ -30,3 +30,25 @@ CREATE TABLE IF NOT EXISTS ledger_entries (
 CREATE UNIQUE INDEX IF NOT EXISTS ledger_entries_idempotency_key_uq
     ON ledger_entries (idempotency_key)
     WHERE idempotency_key IS NOT NULL;
+
+-- Application audit trail (V2). Append-only: decisions are recorded, never rewritten.
+-- No FK on purchase_id: proposals about nonexistent purchases must be auditable too.
+CREATE TABLE IF NOT EXISTS audit_events (
+    id          bigserial PRIMARY KEY,
+    at          timestamptz NOT NULL,
+    event       text NOT NULL,
+    customer_id text NOT NULL,
+    purchase_id text,
+    payload     jsonb NOT NULL DEFAULT '{}'
+);
+
+CREATE OR REPLACE FUNCTION audit_events_immutable() RETURNS trigger AS $$
+BEGIN
+    RAISE EXCEPTION 'audit_events is append-only';
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS audit_events_no_change ON audit_events;
+CREATE TRIGGER audit_events_no_change
+    BEFORE UPDATE OR DELETE ON audit_events
+    FOR EACH ROW EXECUTE FUNCTION audit_events_immutable();
