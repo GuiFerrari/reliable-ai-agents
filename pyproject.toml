@@ -5,6 +5,8 @@ description = "Experimental comparison of a baseline and a reliability-focused A
 requires-python = ">=3.12"
 dependencies = [
     "anthropic>=2.18.0",
+    "langchain>=1.5.3",
+    "langchain-anthropic>=1.9.0",
     "psycopg[binary]>=3.3.9",
     "pydantic>=2.14.4",
 ]

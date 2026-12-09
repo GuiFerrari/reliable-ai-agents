@@ -6,3 +6,4 @@ Template: Title, Status, Context, Decision, Alternatives, Consequences, Evidence
 - [0002 Model selection and API budget](0002-model-and-budget.md)
 - [0003 Phase 1 setup stack](0003-phase1-setup-stack.md)
 - [0004 Domain, ledger and tool design](0004-domain-and-ledger.md)
+- [0005 V1 baseline agent](0005-baseline-agent.md)

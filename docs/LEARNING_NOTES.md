@@ -29,6 +29,16 @@
 | Pure policy function | Domain service without I/O | `policy.py`, boundary tests |
 | Check-then-act race | TOCTOU | V1 exposure, measured in Phase 5 |
 
+## Phase 3 notes (baseline agent)
+| Concept | Backend analogy | Evidence |
+|---|---|---|
+| Agent loop (`create_agent`) | Orchestrator where the decider is non-deterministic | `baseline.py`, `test_baseline.py` |
+| StructuredTool over harness context | Controller with DTO + request-scoped auth | `agent_tools.py`; schemas have no `customer_id` |
+| Step limit as outcome | Circuit breaker recorded as a result | `limit_exceeded` test |
+| Prompt versioning with hash | Migration version + checksum | `prompts.py`, `TrialRecord` |
+| Scripted fake model | Provider test double | `tests/fakes.py` |
+| Trial record | Structured request log / audit row | `trial.py` |
+
 ## Session template
 - Concept:
 - What problem it solves:
