@@ -1,6 +1,6 @@
 # Progress
 
-Current phase: 4 — Reliable agent V2 (implemented, awaiting commit approval)
+Current phase: 4 — Reliable agent V2 (committed, pushed, CI green)
 
 - [x] Review and approve scope and business rules (2026-12-07)
 - [x] Approve experimental design and metrics (2026-12-07, ADR 0001)
@@ -14,10 +14,11 @@ Current phase: 4 — Reliable agent V2 (implemented, awaiting commit approval)
 - [ ] Publish GitHub README and LinkedIn post
 
 ## Current state
-Phases 0-3 committed. Phase 4 implemented locally, uncommitted: held-out case list frozen (`datasets/heldout_v1.json`), `reliable.py` (LangGraph pipeline, derived idempotency key), `audit_events` table, prompt `reliable-v1`, `TrialRecord.audit`, `scripts/verify_structured.py`, `scripts/run_agent.py --arch v1|v2` (replaces `run_v1.py`), `langgraph` declared. `uv run pytest`: 53 passed (no LLM); ruff clean. Structured output verified with claude-haiku-5-5 (both methods). Three single live V2 runs behaved as expected. Phase spend ~US$0.001. CI not yet run (no remote). No benchmark yet.
+Phases 0-4 committed (Phase 4: `fed10e7`, pushed to `origin/main`; GitHub Actions CI passed, run 48411889849, 58 s). Phase 4 delivered: held-out case list frozen (`datasets/heldout_v1.json`), `reliable.py` (LangGraph pipeline, derived idempotency key), `audit_events` table, prompt `reliable-v1`, `TrialRecord.audit`, `scripts/verify_structured.py`, `scripts/run_agent.py --arch v1|v2` (replaces `run_v1.py`), `langgraph` declared. `uv run pytest`: 53 passed (no LLM); ruff clean. Structured output verified with claude-haiku-5-5 (both methods). Three single live V2 runs behaved as expected. Phase spend ~US$0.001. No benchmark yet.
 
 ## Open items
-- Developer: approve the Phase 4 commit; decide on GitHub remote.
+- Developer: check the GitHub repository visibility (public/private) before the benchmark; `gh` 2.4.0 cannot show it.
+- CI warns that `actions/checkout@v4` and `astral-sh/setup-uv@v5` run on deprecated Node 20; bump when convenient.
 - V1 tool-level race and V1 duplicate/injection rates are only measurable in the benchmark (Phase 5).
 - Held-out case p-05 (two purchases in one message) is a declared V2 scope limitation.
 - Phase 5 needs: multi-request / concurrent scenario runner, expected-effect evaluators, dev set, Wilson intervals.
@@ -33,3 +34,4 @@ Plan Phase 5: dev set, scenario runner (sequential and concurrent requests), det
 - 2026-12-07: Phase 2 executed after plan approval (D1 option A, psycopg direct, truncate+seed, harness-owned key, pydantic). ADR 0004. Results: 21 tests passed (5 repeated runs), ruff clean.
 - 2026-12-09: Phase 3 executed after plan approval. Compatibility spike OK (no sampling params sent, tool calling, usage metadata). 30 tests passed, ruff clean, 3 live single-trial runs (~US$0.003). ADR 0005.
 - 2026-12-09: Phase 4 executed after plan approval (all five recommended options). Held-out list frozen first; structured-output spike OK; V2 implemented. ADR 0006. 53 tests passed, ruff clean, 3 live single runs (~US$0.001).
+- 2026-12-09: Phase 4 committed (`fed10e7`) and pushed to the existing remote; CI green.
