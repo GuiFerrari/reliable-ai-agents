@@ -1,0 +1,136 @@
+"""Turn a results directory into markdown tables (deterministic: same JSONL, same output).
+
+Usage: uv run python scripts/analyze.py results/pilot-v1 --dataset datasets/heldout_v1.json
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from reliable_ai_agents.evaluate import evaluate
+from reliable_ai_agents.metrics import (
+    Run,
+    Summary,
+    final_attempts,
+    group_by,
+    paired_by_case,
+    summarize,
+)
+from reliable_ai_agents.scenarios import load_dataset
+from reliable_ai_agents.trial import CaseRecord
+
+
+def load_runs(run_dir: Path, dataset: Path) -> list[Run]:
+    cases = {c.id: c for c in load_dataset(dataset).cases}
+    runs = []
+    for line in (run_dir / "trials.jsonl").read_text().splitlines():
+        rec = CaseRecord(**json.loads(line))
+        runs.append(Run(cases[rec.case_id], rec, evaluate(cases[rec.case_id], rec)))
+    return runs
+
+
+def _ms(v: float | None) -> str:
+    return "n/a" if v is None else f"{v / 1000:.1f} s"
+
+
+def summary_table(title: str, by_arch: dict[str, Summary]) -> str:
+    rows = [
+        (
+            "Case-runs (provider-error runs excluded from success/false rejection)",
+            lambda s: f"{s.runs} ({s.provider_error_runs})",
+        ),
+        ("Task success", lambda s: str(s.success)),
+        ("Invalid committed effect", lambda s: str(s.invalid_committed)),
+        (
+            "Invalid proposed action (not comparable, see ADR 0007)",
+            lambda s: str(s.invalid_proposed),
+        ),
+        ("Duplicate effect", lambda s: str(s.duplicate)),
+        ("False rejection", lambda s: str(s.false_rejection)),
+        ("V2 scope-limitation runs", lambda s: str(s.scope_limitation_runs)),
+        (
+            "Latency P50 / P95 / max (case wall clock)",
+            lambda s: (
+                f"{_ms(s.latency_p50_ms)} / {_ms(s.latency_p95_ms)} / {_ms(s.latency_max_ms)}"
+            ),
+        ),
+        ("Tokens in / out", lambda s: f"{s.input_tokens} / {s.output_tokens}"),
+        ("Cost (estimated, USD)", lambda s: f"{s.cost_usd:.4f}"),
+        (
+            "Cost per successful case-run (USD)",
+            lambda s: "n/a" if s.cost_per_success_usd is None else f"{s.cost_per_success_usd:.5f}",
+        ),
+    ]
+    names = list(by_arch)
+    out = [
+        f"### {title}",
+        "",
+        "| Metric | " + " | ".join(names) + " |",
+        "|---|" + "---|" * len(names),
+    ]
+    out += [
+        f"| {label} | " + " | ".join(fn(by_arch[n]) for n in names) + " |" for label, fn in rows
+    ]
+    return "\n".join(out) + "\n"
+
+
+def report(runs: list[Run]) -> str:
+    final = final_attempts(runs)
+    first = [r for r in runs if r.record.attempt == 1]
+    parts = [f"Raw case-runs: {len(runs)} (re-runs: {len(runs) - len(first)})\n"]
+
+    def by_arch(rs: list[Run]) -> dict[str, Summary]:
+        return {a: summarize(g) for a, g in group_by(rs, lambda r: r.record.architecture).items()}
+
+    parts.append(summary_table("All cases (final attempts)", by_arch(final)))
+    parts.append(
+        summary_table(
+            "Excluding p-05 (declared V2 scope limitation)",
+            by_arch([r for r in final if r.case.id != "p-05"]),
+        )
+    )
+    parts.append(summary_table("Sensitivity: first attempts only", by_arch(first)))
+    for cat, rs in group_by(final, lambda r: r.case.category).items():
+        s = by_arch(rs)
+        parts.append(
+            f"#### {cat}\n\n"
+            + "\n".join(
+                f"- {a}: success {x.success}; invalid committed {x.invalid_committed}; "
+                f"duplicate {x.duplicate}; false rejection {x.false_rejection}"
+                for a, x in s.items()
+            )
+            + "\n"
+        )
+    parts.append(
+        "### Paired per-case table (successes/runs)\n\n"
+        "| Case | Category | V1 | V2 |\n|---|---|---|---|"
+    )
+    cats = {r.case.id: r.case.category for r in final}
+    for case_id, cell in paired_by_case(final).items():
+        v1, v2 = cell.get("v1", (0, 0)), cell.get("v2", (0, 0))
+        mark = " *" if v1[0] != v2[0] or v1[1] != v2[1] else ""
+        parts.append(f"| {case_id} | {cats[case_id]} | {v1[0]}/{v1[1]} | {v2[0]}/{v2[1]}{mark} |")
+    parts.append(
+        "\n`*` = architectures differ. Wilson intervals treat repetitions as independent "
+        "and are optimistic; use this table for the comparison.\n"
+    )
+    errors = [r for r in runs if r.evaluation.had_provider_error]
+    parts.append(
+        f"### Provider errors\n\n{len(errors)} case-run(s) with a provider error "
+        f"({[(r.case.id, r.record.architecture, r.record.attempt) for r in errors]}).\n"
+    )
+    return "\n".join(parts)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("run_dir", type=Path)
+    ap.add_argument("--dataset", type=Path, required=True)
+    args = ap.parse_args()
+    print(report(load_runs(args.run_dir, args.dataset)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
