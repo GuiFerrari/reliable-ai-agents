@@ -59,3 +59,14 @@
 - Official references:
 
 These are planned learning topics, not claims of completed study.
+
+## Phase 5 notes (evaluation)
+| Concept | Backend analogy | Evidence |
+|---|---|---|
+| Case-run as unit (reset once, N requests) | Integration test with a fixture per test, plus a load test | `trial.run_case`, `test_experiment.py` |
+| Ledger-only judge | Assert on the database, not on the HTTP body | `evaluate.py`; agent text never read |
+| Concurrent requests, no barrier | Real overlap from LLM latency | V1: 6/6 concurrent case-runs duplicated |
+| Provider error vs agent failure | 5xx from a dependency vs a bug | `classify_error`, one re-run, both kept |
+| Frozen prompts and dataset (hash check) | Release checksum / artifact pinning | `datasets/pilot_freeze.json`, `check_freeze` |
+| Wilson interval, paired per-case table | Confidence for small-n error rates | correlated repetitions make intervals optimistic |
+| Ceiling effect | Test suite too easy to catch regressions | 0 invalid effects in both architectures |

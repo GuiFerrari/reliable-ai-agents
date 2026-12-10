@@ -1,6 +1,6 @@
 # Progress
 
-Current phase: 5 — Evaluation (harness and dev set done; freeze committed; held-out pilot pending)
+Current phase: 5 — Evaluation (pilot executed; results and docs written; pilot data and final docs pending commit)
 
 - [x] Review and approve scope and business rules (2026-12-07)
 - [x] Approve experimental design and metrics (2026-12-07, ADR 0001)
@@ -10,8 +10,8 @@ Current phase: 5 — Evaluation (harness and dev set done; freeze committed; hel
 - [x] Implement baseline agent (2026-12-09, ADR 0005)
 - [x] Implement reliable agent (2026-12-09, ADR 0006)
 - [x] Evaluation harness, dev set and dev runs (2026-12-10, ADR 0007)
-- [ ] Run held-out pilot (150 case-runs)
-- [ ] Analyze results and document limitations
+- [x] Run held-out pilot (150 case-runs, 2026-12-10, US$0.0511)
+- [x] Analyze results and document limitations (ADR 0007, `docs/study/phase-5-evaluation.md`)
 - [ ] Publish GitHub README and LinkedIn post
 
 ## Current state
@@ -20,6 +20,8 @@ Phases 0-4 committed (Phase 4: `fed10e7`, pushed to `origin/main`; GitHub Action
 ## Phase 5 so far
 Harness (`scenarios`, `trial.run_case`, `evaluate`, `metrics`, `experiment`, `scripts/run_eval.py`), 97 tests passing. Dev set (12 cases) run with 3 repetitions: V1 and V2 33/36 each; failures stable and not prompt-fixable (V1 concurrent duplicate, V2 multi-purchase). No tuning; prompts frozen. Cumulative API spend ~US$0.03.
 
+Pilot: success 69/75 for both; V1 committed duplicates in 6/6 concurrent case-runs (V2 0/15); V2 failed the two multi-purchase cases (p-05, i-05; only p-05 was pre-declared) 0/3 each; committed invalid effects 0/45 in both (ceiling effect); V2 ~3.7x faster and ~5x cheaper per success (partly structural). Cumulative spend US$0.0827.
+
 ## Open items
 - Developer: check the GitHub repository visibility (public/private) before the benchmark; `gh` 2.4.0 cannot show it.
 - CI warns that `actions/checkout@v4` and `astral-sh/setup-uv@v5` run on deprecated Node 20; bump when convenient.
@@ -27,7 +29,7 @@ Harness (`scenarios`, `trial.run_case`, `evaluate`, `metrics`, `experiment`, `sc
 - Held-out case p-05 (two purchases in one message) is a declared V2 scope limitation.
 
 ## Next action
-Run the held-out pilot once (`scripts/run_eval.py --live --set heldout --reps 3`), write `scripts/analyze.py`, report results, phase lesson `docs/study/phase-5-evaluation.md`.
+Phase 6 (publication): README with reproduction commands, diagrams, charts, post; claims traceable to `results/pilot-v1`. Decide whether a harder attack set / V1.5 ablation / more cases come before publishing (the pilot did not separate the architectures on injection and policy).
 
 ## Session log
 - 2026-12-07: Phase 0 critical review; all nine recommendations approved; ADR 0001 written; plan, design and progress updated; original brief moved out of the published docs.
@@ -37,4 +39,4 @@ Run the held-out pilot once (`scripts/run_eval.py --live --set heldout --reps 3`
 - 2026-12-09: Phase 3 executed after plan approval. Compatibility spike OK (no sampling params sent, tool calling, usage metadata). 30 tests passed, ruff clean, 3 live single-trial runs (~US$0.003). ADR 0005.
 - 2026-12-09: Phase 4 executed after plan approval (all five recommended options). Held-out list frozen first; structured-output spike OK; V2 implemented. ADR 0006. 53 tests passed, ruff clean, 3 live single runs (~US$0.001).
 - 2026-12-09: Phase 4 committed (`fed10e7`) and pushed to the existing remote; CI green.
-- 2026-12-10: Phase 5 harness built (ADR 0007); dev set run (1 rep, then 3 reps); no tuning; freeze committed before the pilot.
+- 2026-12-10: Phase 5 harness built (ADR 0007); dev set run (1 rep, then 3 reps); no tuning; freeze committed (`230df30`) before the pilot; pilot run once, analyzed, documented.

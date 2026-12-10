@@ -1,6 +1,6 @@
 # Experiment Design
 
-Status: approved draft (ADR 0001); evaluation protocol in ADR 0007; held-out benchmark not yet executed (dev set only).
+Status: approved draft (ADR 0001); evaluation protocol in ADR 0007; held-out pilot executed once on 2026-12-10 (results in ADR 0007 and `results/pilot-v1/report.md`).
 
 ## Hypotheses
 H1: deterministic controls reduce invalid and duplicate financial effects. H2: controls change latency and cost (direction unknown; V2 may use fewer LLM calls). Neither is assumed proven. "V2 has zero invalid effects" holds by construction and is verified by unit tests, not by the benchmark.
