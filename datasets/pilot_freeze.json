@@ -1,0 +1,15 @@
+{
+  "status": "prompts and held-out dataset frozen before the pilot (ADR 0007); no tuning was done, v1 prompts are kept",
+  "frozen_on": "2026-12-10",
+  "heldout_sha256": "0d03380d5956d95d69f98fe875486be6cd03ecd2412515d462b9345689a7db76",
+  "prompts": {
+    "v1": {
+      "version": "baseline-v1",
+      "hash": "8ee730a942b9"
+    },
+    "v2": {
+      "version": "reliable-v1",
+      "hash": "3c8e46dbba57"
+    }
+  }
+}
