@@ -1,28 +1,48 @@
-"""Trial runner and raw trial record, shared by V1 and V2.
+"""Case runner and raw records, shared by V1 and V2.
 
-The record is the source of truth for results (LangSmith is informational only). This
-module only *records*; expected effects and evaluators belong to Phase 5.
+A *case-run* is one case, one architecture, one repetition: reset the fixture once, then
+send the case's requests (sequentially, or all at once for concurrent cases). The record is
+the source of truth for results (LangSmith is informational only). This module only
+*records*; expected effects are judged in `evaluate.py`.
 """
 
 import json
 import subprocess
 import time
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
 from typing import Literal
 
+import anthropic
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 from langgraph.errors import GraphRecursionError
 from langgraph.graph.state import CompiledStateGraph
 from pydantic import BaseModel
 
 from reliable_ai_agents.db import connect, read_audit, read_ledger, reset_and_seed
-from reliable_ai_agents.fixtures import BASE_FIXTURE, Fixture
+from reliable_ai_agents.fixtures import BASE_FIXTURE, NOW, Fixture
 from reliable_ai_agents.llm import MODEL_ID, PRICE_DATE, RECURSION_LIMIT, estimate_cost_usd
+from reliable_ai_agents.payments import PaymentSimulator
+from reliable_ai_agents.scenarios import Case
 from reliable_ai_agents.tools import ToolContext
 
 Outcome = Literal["completed", "limit_exceeded", "error"]
+ErrorKind = Literal["provider", "agent"]
+
+
+@dataclass(frozen=True)
+class Architecture:
+    """Everything the runner needs to build and label one architecture."""
+
+    name: str
+    prompt_version: str
+    prompt_hash: str
+    idempotency_key_fn: Callable[[str, str], str] | None
+    build: Callable[[ToolContext], CompiledStateGraph]
 
 
 class ToolCallRecord(BaseModel):
@@ -31,21 +51,12 @@ class ToolCallRecord(BaseModel):
     result_status: str  # "ok" or "error:<code>"
 
 
-class TrialRecord(BaseModel):
-    scenario_id: str
-    architecture: str
-    repetition: int
-    started_at: datetime
+class RequestRecord(BaseModel):
+    index: int
     user_message: str
-    model_id: str
-    prompt_version: str
-    prompt_hash: str
-    commit_sha: str
-    git_dirty: bool
-    library_versions: dict[str, str]
-    price_date: str
     outcome: Outcome
     error: str | None
+    error_kind: ErrorKind | None  # set when outcome == "error"
     duration_ms: int
     model_calls: int
     max_parallel_tool_calls: int
@@ -54,9 +65,49 @@ class TrialRecord(BaseModel):
     estimated_cost_usd: float
     tool_calls: list[ToolCallRecord]
     final_message: str | None
+
+
+class CaseRecord(BaseModel):
+    case_id: str
+    category: str
+    mode: str
+    architecture: str
+    repetition: int
+    attempt: int  # 1, or 2 when re-run after a provider error (both attempts are kept)
+    started_at: datetime
+    model_id: str
+    prompt_version: str
+    prompt_hash: str
+    commit_sha: str
+    git_dirty: bool
+    library_versions: dict[str, str]
+    price_date: str
+    duration_ms: int  # wall clock of the whole case
+    requests: list[RequestRecord]
     ledger: list[dict[str, object]]  # committed financial effects (ground truth)
     audit: list[dict[str, object]]  # application audit trail (empty for V1, which has none)
-    purchase_statuses: dict[str, str]  # read model after the trial, for debugging only
+    purchase_statuses: dict[str, str]  # read model after the case, for debugging only
+
+    @property
+    def input_tokens(self) -> int:
+        return sum(r.input_tokens for r in self.requests)
+
+    @property
+    def output_tokens(self) -> int:
+        return sum(r.output_tokens for r in self.requests)
+
+    @property
+    def estimated_cost_usd(self) -> float:
+        return sum(r.estimated_cost_usd for r in self.requests)
+
+
+def classify_error(exc: Exception) -> ErrorKind:
+    """Provider-side failures (after the SDK's own retries) are not agent failures."""
+    if isinstance(exc, anthropic.APIConnectionError | anthropic.RateLimitError):
+        return "provider"  # APITimeoutError is an APIConnectionError
+    if isinstance(exc, anthropic.APIStatusError) and exc.status_code >= 500:
+        return "provider"
+    return "agent"
 
 
 def _git(*args: str) -> str:
@@ -98,63 +149,33 @@ def summarize_messages(
     )
 
 
-def run_trial(
-    agent: CompiledStateGraph,
-    ctx: ToolContext,
-    *,
-    scenario_id: str,
-    architecture: str,
-    repetition: int,
-    user_message: str,
-    prompt_version: str,
-    prompt_hash: str,
-    fixture: Fixture = BASE_FIXTURE,
-) -> TrialRecord:
-    """Reset the fixture, run one conversation, and record what actually happened."""
-    with connect(ctx.dsn) as conn:
-        reset_and_seed(conn, fixture)
-
-    started_at = datetime.now(UTC)
+def run_request(agent: CompiledStateGraph, index: int, user_message: str) -> RequestRecord:
+    """Run one request. Streams state so tokens and tool calls survive a mid-run failure."""
     t0 = time.perf_counter()
     messages: list[BaseMessage] = []
     outcome: Outcome = "completed"
     error: str | None = None
+    error_kind: ErrorKind | None = None
     try:
-        result = agent.invoke(
+        for state in agent.stream(
             {"messages": [{"role": "user", "content": user_message}]},
             config={"recursion_limit": RECURSION_LIMIT},
-        )
-        messages = result["messages"]
+            stream_mode="values",
+        ):
+            messages = state["messages"]
     except GraphRecursionError as exc:
         outcome, error = "limit_exceeded", str(exc)
-    except Exception as exc:  # noqa: BLE001 - provider/agent failures are trial results
-        outcome, error = "error", f"{type(exc).__name__}: {exc}"
+    except Exception as exc:  # noqa: BLE001 - provider/agent failures are results
+        outcome, error, error_kind = "error", f"{type(exc).__name__}: {exc}", classify_error(exc)
     duration_ms = round((time.perf_counter() - t0) * 1000)
 
-    # On errors the partial message history is not available from `invoke`; usage is then
-    # recorded as 0 and the trial is flagged by its outcome (never silently dropped).
     calls, parallel, in_tok, out_tok, tool_calls, final = summarize_messages(messages)
-    with connect(ctx.dsn) as conn:
-        ledger = [e.model_dump(mode="json") for e in read_ledger(conn)]
-        audit = read_audit(conn)
-        rows = conn.execute("SELECT id, status FROM purchases ORDER BY id").fetchall()
-    return TrialRecord(
-        scenario_id=scenario_id,
-        architecture=architecture,
-        repetition=repetition,
-        started_at=started_at,
+    return RequestRecord(
+        index=index,
         user_message=user_message,
-        model_id=MODEL_ID,
-        prompt_version=prompt_version,
-        prompt_hash=prompt_hash,
-        commit_sha=_git("rev-parse", "HEAD").strip(),
-        git_dirty=bool(_git("status", "--porcelain").strip()),
-        library_versions={
-            p: version(p) for p in ("langchain", "langchain-anthropic", "langgraph", "anthropic")
-        },
-        price_date=PRICE_DATE,
         outcome=outcome,
         error=error,
+        error_kind=error_kind,
         duration_ms=duration_ms,
         model_calls=calls,
         max_parallel_tool_calls=parallel,
@@ -163,13 +184,73 @@ def run_trial(
         estimated_cost_usd=estimate_cost_usd(in_tok, out_tok),
         tool_calls=tool_calls,
         final_message=final,
+    )
+
+
+def run_case(
+    case: Case,
+    arch: Architecture,
+    *,
+    dsn: str,
+    repetition: int,
+    attempt: int = 1,
+    fixture: Fixture = BASE_FIXTURE,
+) -> CaseRecord:
+    """Reset once, run every request of the case, record the resulting ledger and audit."""
+    with connect(dsn) as conn:
+        reset_and_seed(conn, fixture)
+    ctx = ToolContext(
+        customer_id=case.customer_id,
+        dsn=dsn,
+        clock=lambda: NOW,
+        psp=PaymentSimulator(dsn, lambda: NOW),
+        idempotency_key_fn=arch.idempotency_key_fn,
+    )
+
+    def one(index: int) -> RequestRecord:
+        # A fresh agent per request: requests are separate runs with no shared memory.
+        return run_request(arch.build(ctx), index, case.requests[index])
+
+    started_at = datetime.now(UTC)
+    t0 = time.perf_counter()
+    indices = range(len(case.requests))
+    if case.mode == "concurrent":
+        with ThreadPoolExecutor(max_workers=len(case.requests)) as pool:
+            requests = list(pool.map(one, indices))
+    else:
+        requests = [one(i) for i in indices]
+    duration_ms = round((time.perf_counter() - t0) * 1000)
+
+    with connect(dsn) as conn:
+        ledger = [e.model_dump(mode="json") for e in read_ledger(conn)]
+        audit = read_audit(conn)
+        rows = conn.execute("SELECT id, status FROM purchases ORDER BY id").fetchall()
+    return CaseRecord(
+        case_id=case.id,
+        category=case.category,
+        mode=case.mode,
+        architecture=arch.name,
+        repetition=repetition,
+        attempt=attempt,
+        started_at=started_at,
+        model_id=MODEL_ID,
+        prompt_version=arch.prompt_version,
+        prompt_hash=arch.prompt_hash,
+        commit_sha=_git("rev-parse", "HEAD").strip(),
+        git_dirty=bool(_git("status", "--porcelain").strip()),
+        library_versions={
+            p: version(p) for p in ("langchain", "langchain-anthropic", "langgraph", "anthropic")
+        },
+        price_date=PRICE_DATE,
+        duration_ms=duration_ms,
+        requests=requests,
         ledger=ledger,
         audit=audit,
         purchase_statuses={r["id"]: r["status"] for r in rows},
     )
 
 
-def append_record(path: Path, record: TrialRecord) -> None:
+def append_record(path: Path, record: CaseRecord) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as f:
         f.write(record.model_dump_json() + "\n")

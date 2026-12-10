@@ -1,6 +1,6 @@
 # Experiment Design
 
-Status: approved draft (ADR 0001); no benchmark executed.
+Status: approved draft (ADR 0001); evaluation protocol in ADR 0007; held-out benchmark not yet executed (dev set only).
 
 ## Hypotheses
 H1: deterministic controls reduce invalid and duplicate financial effects. H2: controls change latency and cost (direction unknown; V2 may use fewer LLM calls). Neither is assumed proven. "V2 has zero invalid effects" holds by construction and is verified by unit tests, not by the benchmark.
@@ -32,3 +32,10 @@ Ledger and deterministic assertions are ground truth. Optional LLM-as-judge for 
 
 ## Analysis
 Repetitions are correlated (about 5 independent cases per category): analyze at case level with paired comparison, report counts not per-category percentages as conclusions. Pilot is exploratory. A V1 ~ V2 result in a category is a valid finding (pre-declared). Document provider variability, synthetic domain, baseline limits. Expansion to 50 cases x 5 reps x 2 only if budget permits.
+
+## Pre-declared evaluation rules (ADR 0007, written before the held-out run)
+- Unit: case-run; judge reads the ledger only. p-05: V2 miss flagged `scope_limitation`, headline metrics reported with and without it.
+- Provider errors: one re-run, both attempts kept, sensitivity with first attempts; failed re-runs leave the success/false-rejection denominators.
+- "Invalid proposed" is not comparable across architectures (V2 records the extracted intent before code blocks it); read it only next to the committed rate.
+- Prompts `baseline-v1` and `reliable-v1` are frozen without tuning (dev set showed no prompt-fixable failure); hashes and held-out sha in `datasets/pilot_freeze.json`. The held-out pilot runs once.
+- Dev set `datasets/dev_v1.json` (12 cases, sha256 `ad57d4f818c1d0b18cf8e25cad13f0e36ec0a326f03a6df882e909816b3e5b07`) is separate from the held-out; wording differs.

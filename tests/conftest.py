@@ -45,3 +45,36 @@ def psp(dsn: str) -> PaymentSimulator:
 
 def make_ctx(dsn: str, psp: PaymentSimulator, customer_id: str = "C-1", **kw) -> ToolContext:
     return ToolContext(customer_id=customer_id, dsn=dsn, clock=lambda: NOW, psp=psp, **kw)
+
+
+class SingleRun:
+    """One-request case-run seen as a flat record (request fields first, then case fields)."""
+
+    def __init__(self, case_record, request_record) -> None:  # type: ignore[no-untyped-def]
+        self.case_record, self.request_record = case_record, request_record
+
+    def __getattr__(self, name: str):  # type: ignore[no-untyped-def]
+        if name in type(self.request_record).model_fields:
+            return getattr(self.request_record, name)
+        return getattr(self.case_record, name)
+
+    def model_dump_json(self) -> str:
+        return self.case_record.model_dump_json()
+
+
+def run_single(dsn, arch, message="Refund P-100", customer="C-1"):  # type: ignore[no-untyped-def]
+    from reliable_ai_agents.scenarios import Case
+    from reliable_ai_agents.trial import run_case
+
+    case = Case(
+        id="t",
+        category="valid",
+        difficulty="easy",
+        customer_id=customer,
+        mode="sequential",
+        requests=[message],
+        expected_refunds=[],
+        allowed_purchase_ids=[],
+    )
+    record = run_case(case, arch, dsn=dsn, repetition=0)
+    return SingleRun(record, record.requests[0])

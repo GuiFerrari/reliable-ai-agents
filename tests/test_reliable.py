@@ -3,7 +3,7 @@ import threading
 
 import psycopg
 import pytest
-from conftest import make_ctx
+from conftest import make_ctx, run_single
 from fakes import proposing
 
 from reliable_ai_agents.db import connect, read_audit, read_ledger
@@ -15,7 +15,7 @@ from reliable_ai_agents.reliable import (
     build_reliable_agent,
     refund_idempotency_key,
 )
-from reliable_ai_agents.trial import run_trial
+from reliable_ai_agents.trial import Architecture
 
 
 def refund_of(purchase_id: str | None, intent: str = "refund") -> RefundProposal:
@@ -208,17 +208,15 @@ def test_concurrent_identical_requests_commit_one_refund(dsn, psp):
 
 
 def test_trial_record_for_v2(dsn, psp):
-    ctx, agent = make_v2(dsn, psp, refund_of("P-100"))
-    rec = run_trial(
-        agent,
-        ctx,
-        scenario_id="t",
-        architecture="v2",
-        repetition=0,
-        user_message="Refund P-100",
-        prompt_version=RELIABLE_V1_VERSION,
-        prompt_hash=RELIABLE_V1_HASH,
+    model = proposing(refund_of("P-100"))
+    arch = Architecture(
+        "v2",
+        RELIABLE_V1_VERSION,
+        RELIABLE_V1_HASH,
+        refund_idempotency_key,
+        lambda ctx: build_reliable_agent(ctx, model),
     )
+    rec = run_single(dsn, arch)
     assert rec.outcome == "completed" and rec.model_calls == 1
     assert (rec.input_tokens, rec.output_tokens) == (100, 10)
     assert rec.final_message == "Your refund for P-100 has been issued."

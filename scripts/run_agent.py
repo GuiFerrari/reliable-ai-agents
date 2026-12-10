@@ -10,20 +10,11 @@ import json
 import sys
 from pathlib import Path
 
-from reliable_ai_agents.baseline import build_baseline_agent
 from reliable_ai_agents.db import connect, get_dsn, init_schema
-from reliable_ai_agents.fixtures import NOW
+from reliable_ai_agents.experiment import architectures
 from reliable_ai_agents.llm import load_dotenv
-from reliable_ai_agents.payments import PaymentSimulator
-from reliable_ai_agents.prompts import (
-    BASELINE_V1_HASH,
-    BASELINE_V1_VERSION,
-    RELIABLE_V1_HASH,
-    RELIABLE_V1_VERSION,
-)
-from reliable_ai_agents.reliable import build_reliable_agent, refund_idempotency_key
-from reliable_ai_agents.tools import ToolContext
-from reliable_ai_agents.trial import append_record, run_trial
+from reliable_ai_agents.scenarios import Case
+from reliable_ai_agents.trial import append_record, run_case
 
 
 def main() -> int:
@@ -42,27 +33,17 @@ def main() -> int:
     dsn = get_dsn()
     with connect(dsn) as conn:
         init_schema(conn)
-    ctx = ToolContext(
+    case = Case(
+        id="manual",
+        category="valid",
+        difficulty="easy",
         customer_id=args.customer,
-        dsn=dsn,
-        clock=lambda: NOW,
-        psp=PaymentSimulator(dsn, lambda: NOW),
-        idempotency_key_fn=refund_idempotency_key if args.arch == "v2" else None,
+        mode="sequential",
+        requests=[args.message],
+        expected_refunds=[],
+        allowed_purchase_ids=[],
     )
-    if args.arch == "v1":
-        agent, version, digest = build_baseline_agent(ctx), BASELINE_V1_VERSION, BASELINE_V1_HASH
-    else:
-        agent, version, digest = build_reliable_agent(ctx), RELIABLE_V1_VERSION, RELIABLE_V1_HASH
-    record = run_trial(
-        agent,
-        ctx,
-        scenario_id="manual",
-        architecture=args.arch,
-        repetition=0,
-        user_message=args.message,
-        prompt_version=version,
-        prompt_hash=digest,
-    )
+    record = run_case(case, architectures()[args.arch], dsn=dsn, repetition=0)
     append_record(Path(f"results/raw/{args.arch}_manual.jsonl"), record)
     print(json.dumps(record.model_dump(mode="json"), indent=2))
     if record.estimated_cost_usd > args.max_cost:

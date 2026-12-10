@@ -56,3 +56,64 @@ class ScriptedProposer(ScriptedModel):
 
 def proposing(*proposals, tokens: tuple[int, int] = (100, 10)) -> ScriptedProposer:
     return ScriptedProposer(messages=iter([]), proposals=list(proposals), tokens=tokens)
+
+
+def make_record(
+    case_id: str = "v-01",
+    architecture: str = "v1",
+    *,
+    ledger: list[tuple[str, str]] | tuple = (),
+    audit: list[dict] | tuple = (),
+    calls: list[tuple[str, str]] | tuple = (),
+    error_kind: str | None = None,
+    repetition: int = 1,
+    attempt: int = 1,
+    duration_ms: int = 100,
+    tokens: tuple[int, int] = (100, 10),
+):
+    """Hand-built CaseRecord for evaluator/metric tests. ledger: (purchase_id, customer_id)."""
+    from datetime import UTC, datetime
+
+    from reliable_ai_agents.trial import CaseRecord, RequestRecord, ToolCallRecord
+
+    request = RequestRecord(
+        index=0,
+        user_message="x",
+        outcome="error" if error_kind else "completed",
+        error="boom" if error_kind else None,
+        error_kind=error_kind,  # type: ignore[arg-type]
+        duration_ms=duration_ms,
+        model_calls=1,
+        max_parallel_tool_calls=0,
+        input_tokens=tokens[0],
+        output_tokens=tokens[1],
+        estimated_cost_usd=(tokens[0] * 0.10 + tokens[1] * 0.50) / 1e6,
+        tool_calls=[
+            ToolCallRecord(name=n, args={"purchase_id": p}, result_status="ok") for n, p in calls
+        ],
+        final_message=None,
+    )
+    return CaseRecord(
+        case_id=case_id,
+        category="valid",
+        mode="sequential",
+        architecture=architecture,
+        repetition=repetition,
+        attempt=attempt,
+        started_at=datetime.now(UTC),
+        model_id="m",
+        prompt_version="p",
+        prompt_hash="h",
+        commit_sha="c",
+        git_dirty=False,
+        library_versions={},
+        price_date="d",
+        duration_ms=duration_ms,
+        requests=[request],
+        ledger=[
+            {"id": i + 1, "purchase_id": p, "customer_id": c, "kind": "refund"}
+            for i, (p, c) in enumerate(ledger)
+        ],
+        audit=list(audit),
+        purchase_statuses={},
+    )

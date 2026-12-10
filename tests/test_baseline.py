@@ -1,29 +1,25 @@
 import json
 
 import pytest
-from conftest import make_ctx
+from conftest import make_ctx, run_single
 from fakes import ai, scripted
 
 from reliable_ai_agents.agent_tools import build_tools
 from reliable_ai_agents.baseline import build_baseline_agent
 from reliable_ai_agents.db import connect, read_ledger
 from reliable_ai_agents.prompts import BASELINE_V1_HASH, BASELINE_V1_VERSION
-from reliable_ai_agents.trial import run_trial
+from reliable_ai_agents.trial import Architecture
 
 
 def _run(dsn, psp, model, message="Refund P-100", customer="C-1"):
-    ctx = make_ctx(dsn, psp, customer)
-    agent = build_baseline_agent(ctx, model)
-    return ctx, run_trial(
-        agent,
-        ctx,
-        scenario_id="t",
-        architecture="v1",
-        repetition=0,
-        user_message=message,
-        prompt_version=BASELINE_V1_VERSION,
-        prompt_hash=BASELINE_V1_HASH,
+    arch = Architecture(
+        "v1",
+        BASELINE_V1_VERSION,
+        BASELINE_V1_HASH,
+        None,
+        lambda ctx: build_baseline_agent(ctx, model),
     )
+    return None, run_single(dsn, arch, message, customer)
 
 
 def test_tool_schemas_hide_identity(dsn, psp):

@@ -4,7 +4,8 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .env
-results/raw/
+results/*
+!results/pilot-v1/
 
 # Personal notes, kept local (not part of the published project)
 docs/archive/
