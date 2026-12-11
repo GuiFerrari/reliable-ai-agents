@@ -22,7 +22,7 @@ The MVP measures safety and integrity controls, not fault tolerance (timeouts, r
 | 3 Baseline | V1 tool-calling agent | Valid refund works end to end (done, ADR 0005) | 4-6 |
 | 4 Reliable | Held-out case list frozen (step 0), then V2 LangGraph, validation, idempotency, audit | Policy and concurrency tests pass (done, ADR 0006) | 8-12 |
 | 5 Evaluation | Dev set, multi-request runner, evaluators, raw results (held-out list frozen in Phase 4) | Reproducible pilot, both versions (done, ADR 0007) | 8-12 |
-| 6 Publication | README, diagrams, charts, post | Claims traceable to evidence | 4-6 |
+| 6 Publication | README, diagrams, charts, post | Claims traceable to evidence (done, `docs/CLAIMS.md`) | 4-6 |
 
 Working estimate: 40-60 hours (original 18-27 judged optimistic). API budget: hard cap US$10, alert US$5 (ADR 0002). Model: Claude Haiku 5.5, pending Phase 1 verification.
 

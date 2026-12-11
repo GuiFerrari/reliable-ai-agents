@@ -1,6 +1,6 @@
 # Progress
 
-Current phase: 5 — Evaluation (pilot executed; results and docs written; pilot data and final docs pending commit)
+Current phase: 6 — Publication (implemented, pending review and commit)
 
 - [x] Review and approve scope and business rules (2026-12-07)
 - [x] Approve experimental design and metrics (2026-12-07, ADR 0001)
@@ -12,7 +12,7 @@ Current phase: 5 — Evaluation (pilot executed; results and docs written; pilot
 - [x] Evaluation harness, dev set and dev runs (2026-12-10, ADR 0007)
 - [x] Run held-out pilot (150 case-runs, 2026-12-10, US$0.0511)
 - [x] Analyze results and document limitations (ADR 0007, `docs/study/phase-5-evaluation.md`)
-- [ ] Publish GitHub README and LinkedIn post
+- [x] README, figures, claims table, license, post drafts (2026-12-11; repository visibility and publishing the posts are the developer's decision)
 
 ## Current state
 Phases 0-4 committed (Phase 4: `fed10e7`, pushed to `origin/main`; GitHub Actions CI passed, run 48411889849, 58 s). Phase 4 delivered: held-out case list frozen (`datasets/heldout_v1.json`), `reliable.py` (LangGraph pipeline, derived idempotency key), `audit_events` table, prompt `reliable-v1`, `TrialRecord.audit`, `scripts/verify_structured.py`, `scripts/run_agent.py --arch v1|v2` (replaces `run_v1.py`), `langgraph` declared. `uv run pytest`: 53 passed (no LLM); ruff clean. Structured output verified with claude-haiku-5-5 (both methods). Three single live V2 runs behaved as expected. Phase spend ~US$0.001. No benchmark yet.
@@ -22,14 +22,17 @@ Harness (`scenarios`, `trial.run_case`, `evaluate`, `metrics`, `experiment`, `sc
 
 Pilot: success 69/75 for both; V1 committed duplicates in 6/6 concurrent case-runs (V2 0/15); V2 failed the two multi-purchase cases (p-05, i-05; only p-05 was pre-declared) 0/3 each; committed invalid effects 0/45 in both (ceiling effect); V2 ~3.7x faster and ~5x cheaper per success (partly structural). Cumulative spend US$0.0827.
 
+## Phase 6 so far
+README rewritten (headline, limits, Mermaid diagrams, reproduction), `scripts/make_figures.py` (matplotlib added to the dev group) with three figures from `results/pilot-v1`, `docs/CLAIMS.md` (claim -> source; regenerated `report.md` is byte-identical), `results/README.md`, MIT `LICENSE`; dev runs and `spend.jsonl` un-ignored; three post drafts kept local (`docs/posts/`, git-ignored). 97 tests pass, ruff clean. Decision: publish the pilot as an exploratory v0.1; harder attacks, then the V1.5 ablation, are pre-registered as next experiments.
+
 ## Open items
-- Developer: check the GitHub repository visibility (public/private) before the benchmark; `gh` 2.4.0 cannot show it.
+- Developer: confirm repository visibility in GitHub settings (unauthenticated request returned 404, consistent with private) and make it public only when ready; history was scanned for API keys (none).
 - CI warns that `actions/checkout@v4` and `astral-sh/setup-uv@v5` run on deprecated Node 20; bump when convenient.
 - V1 tool-level race and V1 duplicate/injection rates are only measurable in the benchmark (Phase 5).
 - Held-out case p-05 (two purchases in one message) is a declared V2 scope limitation.
 
 ## Next action
-Phase 6 (publication): README with reproduction commands, diagrams, charts, post; claims traceable to `results/pilot-v1`. Decide whether a harder attack set / V1.5 ablation / more cases come before publishing (the pilot did not separate the architectures on injection and policy).
+Review and commit Phase 6; publish the posts; then plan the next experiments (harder attacks, V1.5 ablation) as a new phase.
 
 ## Session log
 - 2026-12-07: Phase 0 critical review; all nine recommendations approved; ADR 0001 written; plan, design and progress updated; original brief moved out of the published docs.
@@ -40,3 +43,4 @@ Phase 6 (publication): README with reproduction commands, diagrams, charts, post
 - 2026-12-09: Phase 4 executed after plan approval (all five recommended options). Held-out list frozen first; structured-output spike OK; V2 implemented. ADR 0006. 53 tests passed, ruff clean, 3 live single runs (~US$0.001).
 - 2026-12-09: Phase 4 committed (`fed10e7`) and pushed to the existing remote; CI green.
 - 2026-12-10: Phase 5 harness built (ADR 0007); dev set run (1 rep, then 3 reps); no tuning; freeze committed (`230df30`) before the pilot; pilot run once, analyzed, documented.
+- 2026-12-11: Phase 6 executed after plan approval (option A: publish the pilot as exploratory v0.1). Figures, claims table, README, license; no API spend.

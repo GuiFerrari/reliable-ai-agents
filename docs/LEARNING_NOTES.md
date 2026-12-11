@@ -70,3 +70,11 @@ These are planned learning topics, not claims of completed study.
 | Frozen prompts and dataset (hash check) | Release checksum / artifact pinning | `datasets/pilot_freeze.json`, `check_freeze` |
 | Wilson interval, paired per-case table | Confidence for small-n error rates | correlated repetitions make intervals optimistic |
 | Ceiling effect | Test suite too easy to catch regressions | 0 invalid effects in both architectures |
+
+## Phase 6 notes (publication)
+| Concept | Backend analogy | Evidence |
+|---|---|---|
+| Claims table (claim -> source -> command) | Changelog with links to commits; runbook with a verification step | `docs/CLAIMS.md`; regenerated report identical to the committed one |
+| Stating what is not claimed | Documenting known limitations in an API contract | README "What this does not show" |
+| Pre-registering the next experiment | Writing the test before the fix | README roadmap |
+| Figures generated from raw data by script | Reproducible build artifact | `scripts/make_figures.py` |
