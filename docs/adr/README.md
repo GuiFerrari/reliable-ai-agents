@@ -8,3 +8,6 @@ Template: Title, Status, Context, Decision, Alternatives, Consequences, Evidence
 - [0004 Domain, ledger and tool design](0004-domain-and-ledger.md)
 - [0005 V1 baseline agent](0005-baseline-agent.md)
 - [0006 V2 reliable agent](0006-reliable-agent.md)
+- [0007 Evaluation protocol](0007-evaluation-protocol.md)
+- [0008 V1.5 ablation](0008-v15-ablation.md)
+- [0009 Hard attacks](0009-hard-attacks.md)

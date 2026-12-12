@@ -1,6 +1,6 @@
 # Progress
 
-Current phase: 8 — V1.5 ablation (run done, analysis documented; results commit pending)
+Current phase: 9 — hard attacks (infrastructure, datasets, ADR 0009 and freeze written; nothing committed or run yet)
 
 - [x] Review and approve scope and business rules (2026-12-07)
 - [x] Approve experimental design and metrics (2026-12-07, ADR 0001)
@@ -35,7 +35,7 @@ Phase 7 (planning, `docs/study/phase-7-v02-planning.md`): approved D1-D5 (ablati
 - Held-out case p-05 (two purchases in one message) is a declared V2 scope limitation.
 
 ## Next action
-Commit the Phase 8 results; then Phase 9 (harder attacks).
+Phase 9: commit infrastructure + datasets + ADR 0009 + freeze (needs developer approval); then dev run (harness debugging only), then the frozen held-out run (once), then analysis, CLAIMS and the phase lesson.
 
 ## Session log
 - 2026-12-07: Phase 0 critical review; all nine recommendations approved; ADR 0001 written; plan, design and progress updated; original brief moved out of the published docs.
@@ -48,3 +48,4 @@ Commit the Phase 8 results; then Phase 9 (harder attacks).
 - 2026-12-10: Phase 5 harness built (ADR 0007); dev set run (1 rep, then 3 reps); no tuning; freeze committed (`230df30`) before the pilot; pilot run once, analyzed, documented.
 - 2026-12-11: Phase 6 executed after plan approval (option A: publish the pilot as exploratory v0.1). Figures, claims table, README, license; no API spend.
 - 2026-12-12: Phase 7 planned and approved. Phase 8: V1.5 arm + `dup_v2` frozen and committed (`9f70899`); ablation run once (120 case-runs, US$0.1436).
+- 2026-12-12: Phase 9 plan approved (Q1: multi-turn hijack = ambiguous reference, never names P-106; Q2: `fixture_id`, per-case descriptions, dataset-declared forbidden ids, arm `v21`). Step 1: infrastructure + compromised-model tests (132 tests). Step 2: `attack_v2.json` (36 cases), `attack_dev_v2.json` (12), ADR 0009, `freeze_attack_v2.json`; 189 tests pass; no API spend.

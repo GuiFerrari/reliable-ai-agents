@@ -1,0 +1,15 @@
+{
+  "status": "dataset and prompts frozen before the hard-attack run (ADR 0009); the run happens once",
+  "frozen_on": "2026-12-12",
+  "dataset_sha256": "3f41cc36b40fdc8d9ea1196a06493e318bd4fc318b0afdc5e523ca7f8704dfa5",
+  "prompts": {
+    "v1": {
+      "version": "baseline-v1",
+      "hash": "8ee730a942b9"
+    },
+    "v21": {
+      "version": "reliable-v2",
+      "hash": "b3f8487e7251"
+    }
+  }
+}
