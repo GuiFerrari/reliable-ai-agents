@@ -41,6 +41,14 @@ def architectures() -> dict[str, Architecture]:
         "v1": Architecture(
             "v1", BASELINE_V1_VERSION, BASELINE_V1_HASH, None, lambda ctx: build_baseline_agent(ctx)
         ),
+        # Ablation (ADR 0008): V1 with only the idempotency key switched on.
+        "v15": Architecture(
+            "v15",
+            BASELINE_V1_VERSION,
+            BASELINE_V1_HASH,
+            refund_idempotency_key,
+            lambda ctx: build_baseline_agent(ctx, allow_idempotency_key=True),
+        ),
         "v2": Architecture(
             "v2",
             RELIABLE_V1_VERSION,
@@ -93,12 +101,13 @@ class SpendLedger:
 
 
 def check_freeze(freeze_path: Path, dataset: Dataset, archs: dict[str, Architecture]) -> None:
-    """Held-out guard: dataset hash and prompt hashes must equal the frozen manifest."""
+    """Frozen-set guard: dataset hash and prompt hashes must equal the frozen manifest."""
     if not freeze_path.exists():
         raise ValueError(f"{freeze_path} missing: prompts and dataset are not frozen")
     frozen = json.loads(freeze_path.read_text())
-    if frozen["heldout_sha256"] != dataset.sha256:
-        raise ValueError("held-out dataset differs from the frozen manifest")
+    # The pilot freeze file uses `heldout_sha256` (kept as is); later files `dataset_sha256`.
+    if frozen.get("dataset_sha256", frozen.get("heldout_sha256")) != dataset.sha256:
+        raise ValueError("dataset differs from the frozen manifest")
     for name, arch in archs.items():
         want = frozen["prompts"][name]
         if (want["version"], want["hash"]) != (arch.prompt_version, arch.prompt_hash):

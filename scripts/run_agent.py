@@ -1,4 +1,4 @@
-"""Run V1 or V2 on one request against the real model (costs a fraction of a cent).
+"""Run V1, V1.5 or V2 on one request against the real model (costs a fraction of a cent).
 
 Usage: uv run python scripts/run_agent.py --live --arch v2 "Please refund purchase P-100"
        [--customer C-1] [--max-cost 0.05]
@@ -20,7 +20,7 @@ from reliable_ai_agents.trial import append_record, run_case
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("message")
-    ap.add_argument("--arch", choices=["v1", "v2"], required=True)
+    ap.add_argument("--arch", choices=sorted(architectures()), required=True)
     ap.add_argument("--customer", default="C-1")
     ap.add_argument("--live", action="store_true", help="required: confirms real API spend")
     ap.add_argument("--max-cost", type=float, default=0.05, help="abort if the run exceeds USD")

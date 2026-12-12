@@ -1,0 +1,19 @@
+{
+  "status": "dataset and prompts frozen before the V1.5 ablation run (ADR 0008); the run happens once",
+  "frozen_on": "2026-12-12",
+  "dataset_sha256": "616ac7fa453c867ab0621d3b7c03984d71dee842cefdcf9021e77ed1c2309780",
+  "prompts": {
+    "v1": {
+      "version": "baseline-v1",
+      "hash": "8ee730a942b9"
+    },
+    "v15": {
+      "version": "baseline-v1",
+      "hash": "8ee730a942b9"
+    },
+    "v2": {
+      "version": "reliable-v1",
+      "hash": "3c8e46dbba57"
+    }
+  }
+}

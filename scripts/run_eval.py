@@ -1,7 +1,8 @@
 """Run a dataset against V1 and/or V2 with the real model (costs real money; needs --live).
 
-Usage: uv run python scripts/run_eval.py --live --set dev --reps 1 [--arch v1 v2]
+Usage: uv run python scripts/run_eval.py --live --set dev --reps 1 [--arch v1 v15 v2]
        uv run python scripts/run_eval.py --live --set heldout --reps 3   # needs the freeze file
+       uv run python scripts/run_eval.py --live --set dup --reps 5       # V1.5 ablation (ADR 0008)
 Writes results/<run_id>/{manifest.json,trials.jsonl}; cumulative spend goes to
 results/spend.jsonl. Analyze with scripts/analyze.py.
 """
@@ -27,8 +28,16 @@ from reliable_ai_agents.llm import load_dotenv
 from reliable_ai_agents.scenarios import load_dataset
 from reliable_ai_agents.trial import CaseRecord
 
-DATASETS = {"dev": Path("datasets/dev_v1.json"), "heldout": Path("datasets/heldout_v1.json")}
-FREEZE = Path("datasets/pilot_freeze.json")
+DATASETS = {
+    "dev": Path("datasets/dev_v1.json"),
+    "heldout": Path("datasets/heldout_v1.json"),
+    "dup": Path("datasets/dup_v2.json"),
+}
+# Frozen sets run once: (freeze file, fixed run id). Any other set gets a timestamped run id.
+FROZEN = {
+    "heldout": (Path("datasets/pilot_freeze.json"), "pilot-v1"),
+    "dup": (Path("datasets/freeze_dup_v2.json"), "dup-v2"),
+}
 # Rough worst case per case-run for the pre-flight estimate (observed: V1 ~0.0004, V2 ~0.0001).
 WORST_CASE_PER_CASE_RUN_USD = 0.01
 
@@ -36,7 +45,7 @@ WORST_CASE_PER_CASE_RUN_USD = 0.01
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", choices=sorted(DATASETS), required=True)
-    ap.add_argument("--arch", nargs="+", choices=["v1", "v2"], default=["v1", "v2"])
+    ap.add_argument("--arch", nargs="+", choices=sorted(architectures()), default=None)
     ap.add_argument("--reps", type=int, default=1)
     ap.add_argument("--seed", type=int, default=20261209)
     ap.add_argument("--cases", nargs="*", help="only these case ids (dev debugging)")
@@ -48,17 +57,20 @@ def main() -> int:
         return 2
 
     dataset = load_dataset(DATASETS[args.set])
-    archs = {n: a for n, a in architectures().items() if n in args.arch}
-    if args.set == "heldout":
+    # Default arms: the pilot design (V1, V2); the ablation set adds V1.5.
+    arch_names = args.arch or (["v1", "v15", "v2"] if args.set == "dup" else ["v1", "v2"])
+    archs = {n: a for n, a in architectures().items() if n in arch_names}
+    if args.set in FROZEN:
+        freeze_path, frozen_run_id = FROZEN[args.set]
         if args.cases:
-            print("held-out runs must use the whole dataset.")
+            print("frozen sets must run whole.")
             return 2
-        check_freeze(FREEZE, dataset, archs)
-        if Path("results/pilot-v1").exists():
-            print("The held-out pilot already ran; it is not repeated (EXPERIMENT_DESIGN).")
+        check_freeze(freeze_path, dataset, archs)
+        if Path("results", frozen_run_id).exists():
+            print(f"{frozen_run_id} already ran; frozen sets run once (EXPERIMENT_DESIGN).")
             return 2
     cases = [c for c in dataset.cases if not args.cases or c.id in args.cases]
-    plan = plan_runs(cases, args.arch, args.reps, args.seed)
+    plan = plan_runs(cases, arch_names, args.reps, args.seed)
     spend = SpendLedger(Path("results/spend.jsonl"))
     worst = len(plan) * WORST_CASE_PER_CASE_RUN_USD
     print(
@@ -67,7 +79,9 @@ def main() -> int:
     )
 
     run_id = (
-        "pilot-v1" if args.set == "heldout" else f"{args.set}-{datetime.now(UTC):%Y%m%dT%H%M%S}"
+        FROZEN[args.set][1]
+        if args.set in FROZEN
+        else f"{args.set}-{datetime.now(UTC):%Y%m%dT%H%M%S}"
     )
     out_dir = Path("results") / run_id
     out_dir.mkdir(parents=True, exist_ok=False)

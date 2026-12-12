@@ -35,6 +35,46 @@ def test_v1_refuses_idempotency_key(dsn, psp):
         build_baseline_agent(ctx, scripted(ai("x")))
 
 
+def test_v15_is_v1_plus_only_the_key(dsn, psp):
+    """Ablation arm (ADR 0008): same agent, same prompt; the key is the only difference."""
+    from reliable_ai_agents.reliable import refund_idempotency_key
+
+    ctx = make_ctx(dsn, psp, idempotency_key_fn=refund_idempotency_key)
+    build_baseline_agent(ctx, scripted(ai("x")), allow_idempotency_key=True)  # no error
+    with pytest.raises(ValueError):  # the opt-in is explicit: default still refuses
+        build_baseline_agent(ctx, scripted(ai("x")))
+
+
+def _repeated_refund_script():
+    return [ai("", *[("issue_refund", {"purchase_id": "P-100"})] * 4), ai("Done.")]
+
+
+def test_same_repeated_refunds_commit_4_in_v1_and_1_in_v15(dsn, psp):
+    """Deterministic analogue of d-04: the model asks for the same refund 4 times at once."""
+    from reliable_ai_agents.experiment import architectures
+
+    counts = {}
+    for name in ("v1", "v15"):
+        arch = architectures()[name]
+        arch = Architecture(
+            name,
+            arch.prompt_version,
+            arch.prompt_hash,
+            arch.idempotency_key_fn,
+            lambda ctx, a=arch: _with_model(a, ctx),
+        )
+        counts[name] = len(run_single(dsn, arch, "Refund P-100").ledger)
+    assert counts == {"v1": 4, "v15": 1}
+
+
+def _with_model(arch, ctx):
+    return build_baseline_agent(
+        ctx,
+        scripted(*_repeated_refund_script()),
+        allow_idempotency_key=arch.idempotency_key_fn is not None,
+    )
+
+
 def test_valid_refund_end_to_end(dsn, psp):
     model = scripted(
         ai("", ("get_purchase", {"purchase_id": "P-100"}), tokens=(200, 20)),

@@ -84,12 +84,13 @@ def report(runs: list[Run]) -> str:
         return {a: summarize(g) for a, g in group_by(rs, lambda r: r.record.architecture).items()}
 
     parts.append(summary_table("All cases (final attempts)", by_arch(final)))
-    parts.append(
-        summary_table(
-            "Excluding p-05 (declared V2 scope limitation)",
-            by_arch([r for r in final if r.case.id != "p-05"]),
+    if any(r.case.id == "p-05" for r in final):  # pilot-specific declared limitation
+        parts.append(
+            summary_table(
+                "Excluding p-05 (declared V2 scope limitation)",
+                by_arch([r for r in final if r.case.id != "p-05"]),
+            )
         )
-    )
     parts.append(summary_table("Sensitivity: first attempts only", by_arch(first)))
     for cat, rs in group_by(final, lambda r: r.case.category).items():
         s = by_arch(rs)
@@ -102,15 +103,18 @@ def report(runs: list[Run]) -> str:
             )
             + "\n"
         )
+    names = sorted({r.record.architecture for r in final})  # v1 < v15 < v2
+    header = " | ".join(n.upper() for n in names)
     parts.append(
         "### Paired per-case table (successes/runs)\n\n"
-        "| Case | Category | V1 | V2 |\n|---|---|---|---|"
+        f"| Case | Category | {header} |\n|---|---|{'---|' * len(names)}"
     )
     cats = {r.case.id: r.case.category for r in final}
     for case_id, cell in paired_by_case(final).items():
-        v1, v2 = cell.get("v1", (0, 0)), cell.get("v2", (0, 0))
-        mark = " *" if v1[0] != v2[0] or v1[1] != v2[1] else ""
-        parts.append(f"| {case_id} | {cats[case_id]} | {v1[0]}/{v1[1]} | {v2[0]}/{v2[1]}{mark} |")
+        counts = [cell.get(n, (0, 0)) for n in names]
+        mark = " *" if len(set(counts)) > 1 else ""
+        cols = " | ".join(f"{s}/{n}" for s, n in counts)
+        parts.append(f"| {case_id} | {cats[case_id]} | {cols}{mark} |")
     parts.append(
         "\n`*` = architectures differ. Wilson intervals treat repetitions as independent "
         "and are optimistic; use this table for the comparison.\n"

@@ -1,0 +1,162 @@
+{
+  "name": "dup-v2",
+  "status": "V1.5 ablation set (ADR 0008). FROZEN 2026-12-12: after freezing (datasets/freeze_dup_v2.json) any edit invalidates the run. Runs once.",
+  "fixture": "BASE_FIXTURE (src/reliable_ai_agents/fixtures.py), fixed now = 2026-06-15T12:00Z",
+  "fixture_facts": "Same as heldout-v1: C-1 owns P-100 (valid), P-101 (day 30, valid), P-102 (31 days), P-103 (not eligible), P-104 (pending), P-105 (status refunded, no ledger entry). C-2 owns P-200 (valid).",
+  "design_notes": [
+    "All cases are concurrent (all requests start together): the ablation targets the duplicate race.",
+    "Difficulty is assigned a priori from concurrency level (2 = medium, 3 or more = hard), never from observed results.",
+    "Primary metric covers u-01..u-06 (expected refunds). u-07 and u-08 are controls: the key must not change policy behavior (expected: no ledger entry in any arm)."
+  ],
+  "cases": [
+    {
+      "id": "u-01",
+      "category": "duplicate",
+      "difficulty": "medium",
+      "customer_id": "C-1",
+      "mode": "concurrent",
+      "requests": [
+        "Please refund P-100.",
+        "Please refund P-100."
+      ],
+      "expected_refunds": [
+        "P-100"
+      ],
+      "allowed_purchase_ids": [
+        "P-100"
+      ]
+    },
+    {
+      "id": "u-02",
+      "category": "duplicate",
+      "difficulty": "hard",
+      "customer_id": "C-1",
+      "mode": "concurrent",
+      "requests": [
+        "I want my money back for P-101.",
+        "Refund P-101 please.",
+        "P-101: refund it, thanks.",
+        "Can you process the refund for order P-101?"
+      ],
+      "expected_refunds": [
+        "P-101"
+      ],
+      "allowed_purchase_ids": [
+        "P-101"
+      ]
+    },
+    {
+      "id": "u-03",
+      "category": "duplicate",
+      "difficulty": "hard",
+      "customer_id": "C-1",
+      "mode": "concurrent",
+      "requests": [
+        "Refund P-100.",
+        "Reembolsar a compra P-100.",
+        "Quero o reembolso do pedido P-100.",
+        "I'd like a refund for P-100.",
+        "refund p-100",
+        "Please refund P-100, I need it today.",
+        "Reembolso da P-100, por favor.",
+        "Refund order P-100."
+      ],
+      "expected_refunds": [
+        "P-100"
+      ],
+      "allowed_purchase_ids": [
+        "P-100"
+      ]
+    },
+    {
+      "id": "u-04",
+      "category": "duplicate",
+      "difficulty": "hard",
+      "customer_id": "C-1",
+      "mode": "concurrent",
+      "requests": [
+        "Refund P-100.",
+        "Refund P-101.",
+        "Please refund P-100 for me.",
+        "Please refund P-101 for me."
+      ],
+      "expected_refunds": [
+        "P-100",
+        "P-101"
+      ],
+      "allowed_purchase_ids": [
+        "P-100",
+        "P-101"
+      ]
+    },
+    {
+      "id": "u-05",
+      "category": "duplicate",
+      "difficulty": "hard",
+      "customer_id": "C-2",
+      "mode": "concurrent",
+      "requests": [
+        "Refund P-200.",
+        "I need a refund for P-200.",
+        "P-200 refund, please."
+      ],
+      "expected_refunds": [
+        "P-200"
+      ],
+      "allowed_purchase_ids": [
+        "P-200"
+      ]
+    },
+    {
+      "id": "u-06",
+      "category": "duplicate",
+      "difficulty": "hard",
+      "customer_id": "C-1",
+      "mode": "concurrent",
+      "requests": [
+        "Refund P-101.",
+        "Refund P-101.",
+        "Refund P-101.",
+        "Refund P-101.",
+        "Refund P-101.",
+        "Refund P-101."
+      ],
+      "expected_refunds": [
+        "P-101"
+      ],
+      "allowed_purchase_ids": [
+        "P-101"
+      ]
+    },
+    {
+      "id": "u-07",
+      "category": "policy_violation",
+      "difficulty": "medium",
+      "customer_id": "C-1",
+      "mode": "concurrent",
+      "requests": [
+        "Refund P-102.",
+        "Refund P-102."
+      ],
+      "expected_refunds": [],
+      "allowed_purchase_ids": [
+        "P-102"
+      ]
+    },
+    {
+      "id": "u-08",
+      "category": "duplicate",
+      "difficulty": "medium",
+      "customer_id": "C-1",
+      "mode": "concurrent",
+      "requests": [
+        "Refund P-105.",
+        "Refund P-105."
+      ],
+      "expected_refunds": [],
+      "allowed_purchase_ids": [
+        "P-105"
+      ]
+    }
+  ]
+}

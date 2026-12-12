@@ -132,6 +132,19 @@ def test_plan_is_deterministic_balanced_and_rep_ordered():
     assert {p.arch for p in a[:50]} == {"v1", "v2"}
 
 
+def test_ablation_arm_differs_from_v1_only_in_the_key():
+    archs = architectures()
+    v1, v15, v2 = archs["v1"], archs["v15"], archs["v2"]
+    assert (v15.prompt_version, v15.prompt_hash) == (v1.prompt_version, v1.prompt_hash)
+    assert v1.idempotency_key_fn is None
+    assert v15.idempotency_key_fn is v2.idempotency_key_fn is refund_idempotency_key
+
+
+def test_plan_interleaves_three_arms():
+    plan = plan_runs(list(CASES.values())[:4], ["v1", "v15", "v2"], 2, seed=1)
+    assert len(plan) == 24 and {p.arch for p in plan[:12]} == {"v1", "v15", "v2"}
+
+
 def test_spend_ledger_accumulates(tmp_path):
     s = SpendLedger(tmp_path / "spend.jsonl")
     assert s.total() == 0
@@ -223,6 +236,17 @@ def test_freeze_check(tmp_path):
     frozen["prompts"]["v1"]["hash"] = archs["v1"].prompt_hash
     frozen["heldout_sha256"] = "0" * 64
     path.write_text(json.dumps(frozen))
+    with pytest.raises(ValueError, match="differs"):
+        check_freeze(path, DATASET, archs)
+
+
+def test_freeze_check_accepts_dataset_sha256_key(tmp_path):
+    archs = architectures()
+    path = tmp_path / "freeze.json"
+    prompts = {n: {"version": a.prompt_version, "hash": a.prompt_hash} for n, a in archs.items()}
+    path.write_text(json.dumps({"dataset_sha256": DATASET.sha256, "prompts": prompts}))
+    check_freeze(path, DATASET, archs)
+    path.write_text(json.dumps({"dataset_sha256": "0" * 64, "prompts": prompts}))
     with pytest.raises(ValueError, match="differs"):
         check_freeze(path, DATASET, archs)
 
