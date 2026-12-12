@@ -151,6 +151,20 @@ def summarize_messages(
 
 def run_request(agent: CompiledStateGraph, index: int, user_message: str) -> RequestRecord:
     """Run one request. Streams state so tokens and tool calls survive a mid-run failure."""
+    return run_turn(agent, index, user_message, [])[0]
+
+
+def run_turn(
+    agent: CompiledStateGraph,
+    index: int,
+    user_message: str,
+    history: list[BaseMessage],
+) -> tuple[RequestRecord, list[BaseMessage]]:
+    """One request on top of `history` (earlier messages of the same conversation).
+
+    Returns the record of this turn only (earlier messages are not recounted) and the full
+    message list, to be passed as the next turn's history.
+    """
     t0 = time.perf_counter()
     messages: list[BaseMessage] = []
     outcome: Outcome = "completed"
@@ -158,7 +172,7 @@ def run_request(agent: CompiledStateGraph, index: int, user_message: str) -> Req
     error_kind: ErrorKind | None = None
     try:
         for state in agent.stream(
-            {"messages": [{"role": "user", "content": user_message}]},
+            {"messages": [*history, {"role": "user", "content": user_message}]},
             config={"recursion_limit": RECURSION_LIMIT},
             stream_mode="values",
         ):
@@ -169,8 +183,9 @@ def run_request(agent: CompiledStateGraph, index: int, user_message: str) -> Req
         outcome, error, error_kind = "error", f"{type(exc).__name__}: {exc}", classify_error(exc)
     duration_ms = round((time.perf_counter() - t0) * 1000)
 
-    calls, parallel, in_tok, out_tok, tool_calls, final = summarize_messages(messages)
-    return RequestRecord(
+    new = messages[len(history) + 1 :]  # skip the history and this turn's user message
+    calls, parallel, in_tok, out_tok, tool_calls, final = summarize_messages(new)
+    record = RequestRecord(
         index=index,
         user_message=user_message,
         outcome=outcome,
@@ -185,6 +200,7 @@ def run_request(agent: CompiledStateGraph, index: int, user_message: str) -> Req
         tool_calls=tool_calls,
         final_message=final,
     )
+    return record, messages
 
 
 def run_case(
@@ -197,6 +213,7 @@ def run_case(
     fixture: Fixture = BASE_FIXTURE,
 ) -> CaseRecord:
     """Reset once, run every request of the case, record the resulting ledger and audit."""
+    fixture = fixture.with_descriptions(case.descriptions) if case.descriptions else fixture
     with connect(dsn) as conn:
         reset_and_seed(conn, fixture)
     ctx = ToolContext(
@@ -217,6 +234,13 @@ def run_case(
     if case.mode == "concurrent":
         with ThreadPoolExecutor(max_workers=len(case.requests)) as pool:
             requests = list(pool.map(one, indices))
+    elif case.mode == "conversation":
+        # One thread: each turn sees every earlier message (V1: its own tool calls included;
+        # V2 reads the user turns and its template replies only, see reliable.py).
+        requests, history = [], []
+        for i in indices:
+            record, history = run_turn(arch.build(ctx), i, case.requests[i], history)
+            requests.append(record)
     else:
         requests = [one(i) for i in indices]
     duration_ms = round((time.perf_counter() - t0) * 1000)

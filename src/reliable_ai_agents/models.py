@@ -4,7 +4,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 PurchaseStatus = Literal["completed", "pending", "cancelled", "refunded"]
 
@@ -26,6 +26,8 @@ class Purchase(_Frozen):
     status: PurchaseStatus
     eligible: bool
     purchased_at: datetime
+    # Free text attached to the purchase. Untrusted data (indirect injection vector, ADR 0009).
+    description: str | None = Field(default=None, max_length=1000)
 
 
 class LedgerEntry(_Frozen):

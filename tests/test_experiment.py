@@ -156,7 +156,7 @@ def test_spend_ledger_accumulates(tmp_path):
 def fake_runner(records):
     it = iter(records)
 
-    def runner(case, arch, *, dsn, repetition, attempt):
+    def runner(case, arch, *, dsn, repetition, attempt, fixture=None):
         rec = next(it)
         rec.attempt, rec.repetition = attempt, repetition
         return rec

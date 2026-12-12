@@ -16,6 +16,7 @@ from pathlib import Path
 
 from reliable_ai_agents.baseline import build_baseline_agent
 from reliable_ai_agents.evaluate import Evaluation, evaluate
+from reliable_ai_agents.fixtures import BASE_FIXTURE, Fixture
 from reliable_ai_agents.llm import (
     INPUT_USD_PER_MTOK,
     MODEL_ID,
@@ -28,6 +29,8 @@ from reliable_ai_agents.prompts import (
     BASELINE_V1_VERSION,
     RELIABLE_V1_HASH,
     RELIABLE_V1_VERSION,
+    RELIABLE_V2_HASH,
+    RELIABLE_V2_VERSION,
 )
 from reliable_ai_agents.reliable import build_reliable_agent, refund_idempotency_key
 from reliable_ai_agents.scenarios import Case, Dataset
@@ -55,6 +58,15 @@ def architectures() -> dict[str, Architecture]:
             RELIABLE_V1_HASH,
             refund_idempotency_key,
             lambda ctx: build_reliable_agent(ctx),
+        ),
+        # v0.2 attack benchmark (ADR 0009): V2 with conversation and descriptions in the
+        # extractor prompt. `v2` stays on reliable-v1 so the pilot remains reproducible.
+        "v21": Architecture(
+            "v21",
+            RELIABLE_V2_VERSION,
+            RELIABLE_V2_HASH,
+            refund_idempotency_key,
+            lambda ctx: build_reliable_agent(ctx, variant="v2"),
         ),
     }
 
@@ -164,6 +176,7 @@ def run_experiment(
     max_cost: float,
     spend: SpendLedger,
     case_runner: Callable[..., CaseRecord] = run_case,
+    fixture: Fixture = BASE_FIXTURE,
     on_result: Callable[[CaseRecord, Evaluation], None] | None = None,
 ) -> float:
     """Run the plan; re-run a case once after a provider error (both attempts are kept).
@@ -182,12 +195,17 @@ def run_experiment(
             if spend.total() >= TOTAL_SPEND_LIMIT_USD:
                 raise CostLimitExceeded("cumulative spend limit reached")
             record = case_runner(
-                item.case, archs[item.arch], dsn=dsn, repetition=item.repetition, attempt=attempt
+                item.case,
+                archs[item.arch],
+                dsn=dsn,
+                repetition=item.repetition,
+                attempt=attempt,
+                fixture=fixture,
             )
             cost += record.estimated_cost_usd
             spend.add(run_id, record.estimated_cost_usd)
             append_record(trials, record)
-            ev = evaluate(item.case, record)
+            ev = evaluate(item.case, record, fixture)
             if on_result:
                 on_result(record, ev)
             if not (ev.had_provider_error and not ev.success):

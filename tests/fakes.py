@@ -39,11 +39,13 @@ class ScriptedProposer(ScriptedModel):
 
     proposals: list = []  # noqa: RUF012 - set at construction, consumed in order
     tokens: tuple[int, int] = (100, 10)
+    seen: list = []  # noqa: RUF012 - every prompt the extractor received (system, user)
 
     def with_structured_output(self, schema, **kwargs):  # type: ignore[no-untyped-def]
         queue = iter(self.proposals)
 
-        def call(_: object) -> dict:
+        def call(prompt: object) -> dict:
+            self.seen.append(prompt)
             proposal = next(queue)
             return {
                 "raw": ai("", tokens=self.tokens),

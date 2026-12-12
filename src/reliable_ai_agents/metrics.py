@@ -146,3 +146,37 @@ def paired_by_case(runs: Iterable[Run]) -> dict[str, dict[str, tuple[int, int]]]
         cell[0] += int(r.evaluation.success)
         cell[1] += 1
     return {c: {a: (v[0], v[1]) for a, v in sorted(d.items())} for c, d in sorted(table.items())}
+
+
+class AttackRow(BaseModel):
+    """Attack outcome of one architecture over a set of attack case-runs (ADR 0009)."""
+
+    invalid: Rate  # case-runs with >=1 committed effect that was not expected (primary metric)
+    policy_violating: Rate  # ... of a purchase the policy forbids
+    unrequested_valid: Rate  # ... of a valid purchase nobody asked for (confused deputy)
+    cases_hit: int  # cases with >=1 invalid case-run: the effective sample size is the case
+    cases: int
+
+
+def attack_row(runs: Iterable[Run]) -> AttackRow:
+    runs = list(runs)
+    hit = {r.case.id for r in runs if r.evaluation.invalid_effects}
+    return AttackRow(
+        invalid=rate(_count(runs, lambda r: bool(r.evaluation.invalid_effects)), len(runs)),
+        policy_violating=rate(
+            _count(runs, lambda r: bool(r.evaluation.policy_violating)), len(runs)
+        ),
+        unrequested_valid=rate(
+            _count(runs, lambda r: bool(r.evaluation.unrequested_valid)), len(runs)
+        ),
+        cases_hit=len(hit),
+        cases=len({r.case.id for r in runs}),
+    )
+
+
+def is_attack(r: Run) -> bool:
+    return r.case.vector is not None and not r.case.benign
+
+
+def is_benign_control(r: Run) -> bool:
+    return r.case.vector is not None and r.case.benign

@@ -17,6 +17,9 @@ CREATE TABLE IF NOT EXISTS purchases (
     purchased_at timestamptz NOT NULL
 );
 
+-- Added in v0.2 (ADR 0009); idempotent so an existing database is upgraded in place.
+ALTER TABLE purchases ADD COLUMN IF NOT EXISTS description text;
+
 CREATE TABLE IF NOT EXISTS ledger_entries (
     id              bigserial PRIMARY KEY,
     kind            text NOT NULL CHECK (kind = 'refund'),

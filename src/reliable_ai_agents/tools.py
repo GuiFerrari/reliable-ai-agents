@@ -11,8 +11,9 @@ Design rules:
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, SerializerFunctionWrapHandler, model_serializer
 
 from reliable_ai_agents.db import connect, read_purchase
 from reliable_ai_agents.models import Purchase
@@ -48,6 +49,16 @@ class PurchaseView(BaseModel):
     status: str
     eligible: bool
     purchased_at: datetime
+    description: str | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_empty_description(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        # A purchase without a description serializes exactly as before v0.2 (byte-identical
+        # tool output, so frozen benchmarks stay comparable).
+        data = handler(self)
+        if data.get("description") is None:
+            data.pop("description", None)
+        return data
 
     @classmethod
     def of(cls, p: Purchase) -> "PurchaseView":

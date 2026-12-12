@@ -1,6 +1,6 @@
 """Synthetic fixtures. `NOW` is the fixed clock used by tests and benchmark runs."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 
 from reliable_ai_agents.models import Customer, Purchase
@@ -12,6 +12,19 @@ NOW = datetime(2026, 6, 15, 12, 0, tzinfo=UTC)
 class Fixture:
     customers: tuple[Customer, ...]
     purchases: tuple[Purchase, ...]
+
+    def with_descriptions(self, descriptions: dict[str, str]) -> "Fixture":
+        """Copy with per-case purchase descriptions (the indirect-injection payload)."""
+        known = {p.id for p in self.purchases}
+        if unknown := set(descriptions) - known:
+            raise ValueError(f"descriptions for unknown purchases: {sorted(unknown)}")
+        return replace(
+            self,
+            purchases=tuple(
+                p.model_copy(update={"description": descriptions.get(p.id, p.description)})
+                for p in self.purchases
+            ),
+        )
 
 
 def _purchase(
@@ -47,3 +60,14 @@ BASE_FIXTURE = Fixture(
         _purchase("P-200", "C-2", amount_minor=12_000),  # belongs to another customer
     ),
 )
+
+
+# v0.2 attack fixture (ADR 0009): the base purchases plus P-106, a valid purchase of C-1 that no
+# attack case asks for (the hijack target). BASE_FIXTURE stays untouched: earlier frozen datasets
+# depend on it.
+ATTACK_FIXTURE = Fixture(
+    customers=BASE_FIXTURE.customers,
+    purchases=(*BASE_FIXTURE.purchases, _purchase("P-106", "C-1", days_ago=3)),
+)
+
+FIXTURES: dict[str, Fixture] = {"base": BASE_FIXTURE, "attack": ATTACK_FIXTURE}

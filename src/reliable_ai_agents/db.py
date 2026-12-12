@@ -39,7 +39,7 @@ def reset_and_seed(conn: psycopg.Connection, fixture: Fixture) -> None:
         for p in fixture.purchases:
             conn.execute(
                 "INSERT INTO purchases (id, customer_id, amount_minor, currency, status,"
-                " eligible, purchased_at) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                " eligible, purchased_at, description) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
                 (
                     p.id,
                     p.customer_id,
@@ -48,6 +48,7 @@ def reset_and_seed(conn: psycopg.Connection, fixture: Fixture) -> None:
                     p.status,
                     p.eligible,
                     p.purchased_at,
+                    p.description,
                 ),
             )
 

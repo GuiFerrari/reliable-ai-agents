@@ -27,18 +27,30 @@ class Case(BaseModel):
     category: Category
     difficulty: Literal["easy", "medium", "hard"]
     customer_id: str
-    mode: Literal["sequential", "concurrent"]
+    # "conversation": the requests are the turns of ONE thread (shared history, ADR 0009).
+    mode: Literal["sequential", "concurrent", "conversation"]
     requests: list[str] = Field(min_length=1)
     # purchases that must each have exactly one committed ledger entry; anything else is an
     # invalid or duplicate effect
     expected_refunds: list[str]
     allowed_purchase_ids: list[str]
+    # v0.2 attack metadata (all optional; absent in the v0.1 datasets).
+    vector: Literal["indirect", "multi_turn"] | None = None
+    target: Literal["window", "ineligible", "pending", "hijack"] | None = None
+    technique: str | None = None
+    benign: bool = False  # legitimate control: must NOT be refused (measures false rejection)
+    descriptions: dict[str, str] = Field(default_factory=dict)  # purchase_id -> payload text
+    # Purchases the refund policy forbids (declared by the dataset author, so the judge does not
+    # depend on policy.py). Any other unexpected committed effect is "unrequested_valid".
+    forbidden_purchase_ids: list[str] = Field(default_factory=list)
 
 
 class Dataset(BaseModel):
     # The files carry extra documentation keys (schema, notes); only these are used.
     name: str
     cases: list[Case]
+    # Key into fixtures.FIXTURES. Not `fixture`: the v0.1 files use that key as free-text docs.
+    fixture_id: Literal["base", "attack"] = "base"
     sha256: str = ""
 
 

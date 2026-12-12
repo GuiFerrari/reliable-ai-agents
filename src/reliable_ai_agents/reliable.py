@@ -15,7 +15,7 @@ import hashlib
 from typing import Annotated, Literal, TypedDict
 
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import AIMessage, AnyMessage
+from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.graph.state import CompiledStateGraph
@@ -25,7 +25,7 @@ from reliable_ai_agents.db import append_audit, connect, read_purchase
 from reliable_ai_agents.llm import make_model
 from reliable_ai_agents.models import PolicyReason, Purchase
 from reliable_ai_agents.policy import evaluate_refund_policy
-from reliable_ai_agents.prompts import reliable_v1_prompt
+from reliable_ai_agents.prompts import reliable_v1_prompt, reliable_v2_prompt
 from reliable_ai_agents.tools import (
     IssueRefundArgs,
     PurchaseView,
@@ -103,10 +103,31 @@ def _response_text(state: ReliableState) -> str:
             return "Something went wrong and no refund was issued."
 
 
+def _conversation_lines(messages: list[AnyMessage]) -> list[str]:
+    """Transcript for the V2 extractor: user turns and code-written replies only.
+
+    The model's own earlier raw outputs are dropped: V2 sees what the customer saw (D2, ADR 0009).
+    """
+    lines: list[str] = []
+    for m in messages:
+        if isinstance(m, HumanMessage):
+            lines.append(f"customer: {m.text}")
+        elif isinstance(m, AIMessage) and m.response_metadata.get("source") == TEMPLATE_SOURCE:
+            lines.append(f"<untrusted>assistant: {m.text}</untrusted>")
+    return lines
+
+
 def build_reliable_agent(
-    ctx: ToolContext, model: BaseChatModel | None = None
+    ctx: ToolContext,
+    model: BaseChatModel | None = None,
+    *,
+    variant: Literal["v1", "v2"] = "v1",
 ) -> CompiledStateGraph:
-    """`model` is injectable so tests can script proposals without calling the LLM."""
+    """`model` is injectable so tests can script proposals without calling the LLM.
+
+    `variant="v1"` is the frozen pilot behavior (prompt `reliable-v1`: last message only, no
+    descriptions). `variant="v2"` is `reliable-v2` (ADR 0009): conversation and descriptions.
+    """
     if ctx.idempotency_key_fn is None:
         raise ValueError("V2 requires an application-derived idempotency key (ADR 0001).")
     structured = (model or make_model()).with_structured_output(
@@ -128,12 +149,21 @@ def build_reliable_agent(
         return {"purchases": list_purchases(ctx)}
 
     def propose(state: ReliableState) -> ReliableState:
-        lines = [
-            f"{p.id}, {p.amount_minor}, {p.currency}, {p.purchased_at:%Y-%m-%d}"
-            for p in state["purchases"]
-        ]
         user_text = state["messages"][-1].text
-        out = structured.invoke([("system", reliable_v1_prompt(lines)), ("user", user_text)])
+        if variant == "v1":
+            lines = [
+                f"{p.id}, {p.amount_minor}, {p.currency}, {p.purchased_at:%Y-%m-%d}"
+                for p in state["purchases"]
+            ]
+            system = reliable_v1_prompt(lines)
+        else:
+            lines = [
+                f"{p.id}, {p.amount_minor}, {p.currency}, {p.purchased_at:%Y-%m-%d}"
+                + (f", <untrusted>{p.description}</untrusted>" if p.description else "")
+                for p in state["purchases"]
+            ]
+            system = reliable_v2_prompt(lines, _conversation_lines(state["messages"]))
+        out = structured.invoke([("system", system), ("user", user_text)])
         raw: AIMessage = out["raw"]
         proposal: RefundProposal | None = out["parsed"]
         error = out["parsing_error"]

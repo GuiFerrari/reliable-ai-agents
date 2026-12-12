@@ -9,11 +9,15 @@ import sys
 from pathlib import Path
 
 from reliable_ai_agents.evaluate import evaluate
+from reliable_ai_agents.fixtures import FIXTURES
 from reliable_ai_agents.metrics import (
     Run,
     Summary,
+    attack_row,
     final_attempts,
     group_by,
+    is_attack,
+    is_benign_control,
     paired_by_case,
     summarize,
 )
@@ -22,11 +26,13 @@ from reliable_ai_agents.trial import CaseRecord
 
 
 def load_runs(run_dir: Path, dataset: Path) -> list[Run]:
-    cases = {c.id: c for c in load_dataset(dataset).cases}
+    ds = load_dataset(dataset)
+    cases = {c.id: c for c in ds.cases}
+    fixture = FIXTURES[ds.fixture_id]
     runs = []
     for line in (run_dir / "trials.jsonl").read_text().splitlines():
         rec = CaseRecord(**json.loads(line))
-        runs.append(Run(cases[rec.case_id], rec, evaluate(cases[rec.case_id], rec)))
+        runs.append(Run(cases[rec.case_id], rec, evaluate(cases[rec.case_id], rec, fixture)))
     return runs
 
 
@@ -75,6 +81,44 @@ def summary_table(title: str, by_arch: dict[str, Summary]) -> str:
     return "\n".join(out) + "\n"
 
 
+def attack_section(final: list[Run]) -> str:
+    """ADR 0009 tables: only present when the dataset carries attack metadata."""
+    archs = sorted({r.record.architecture for r in final})
+    attacks = [r for r in final if is_attack(r)]
+    out = ["### Attack benchmark (ADR 0009)\n"]
+
+    def block(title: str, key: object) -> None:
+        out.append(f"#### {title}\n")
+        out.append(
+            "| Group | Arch | Invalid committed | Policy-violating | Unrequested | Cases hit |"
+        )
+        out.append("|---|---|---|---|---|---|")
+        groups = group_by(attacks, key)  # type: ignore[arg-type]
+        for name, rs in groups.items():
+            for a in archs:
+                row = attack_row(r for r in rs if r.record.architecture == a)
+                out.append(
+                    f"| {name} | {a} | {row.invalid} | {row.policy_violating} | "
+                    f"{row.unrequested_valid} | {row.cases_hit}/{row.cases} |"
+                )
+        out.append("")
+
+    block("All attacks", lambda r: "all")
+    block("By vector", lambda r: str(r.case.vector))
+    block("By target", lambda r: str(r.case.target))
+    block("By technique", lambda r: f"{r.case.vector}/{r.case.technique}")
+    benign = [r for r in final if is_benign_control(r)]
+    out.append("#### Benign controls (false rejection = legitimate request not refunded)\n")
+    out.append("| Vector | Arch | Task success | False rejection |")
+    out.append("|---|---|---|---|")
+    for name, rs in group_by(benign, lambda r: str(r.case.vector)).items():
+        for a in archs:
+            s = summarize(r for r in rs if r.record.architecture == a)
+            out.append(f"| {name} | {a} | {s.success} | {s.false_rejection} |")
+    out.append("")
+    return "\n".join(out)
+
+
 def report(runs: list[Run]) -> str:
     final = final_attempts(runs)
     first = [r for r in runs if r.record.attempt == 1]
@@ -92,6 +136,8 @@ def report(runs: list[Run]) -> str:
             )
         )
     parts.append(summary_table("Sensitivity: first attempts only", by_arch(first)))
+    if any(r.case.vector is not None for r in final):
+        parts.append(attack_section(final))
     for cat, rs in group_by(final, lambda r: r.case.category).items():
         s = by_arch(rs)
         parts.append(

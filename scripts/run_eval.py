@@ -3,6 +3,8 @@
 Usage: uv run python scripts/run_eval.py --live --set dev --reps 1 [--arch v1 v15 v2]
        uv run python scripts/run_eval.py --live --set heldout --reps 3   # needs the freeze file
        uv run python scripts/run_eval.py --live --set dup --reps 5       # V1.5 ablation (ADR 0008)
+       uv run python scripts/run_eval.py --live --set attack-dev --reps 3  # harness debug only
+       uv run python scripts/run_eval.py --live --set attack --reps 5      # frozen, runs once
 Writes results/<run_id>/{manifest.json,trials.jsonl}; cumulative spend goes to
 results/spend.jsonl. Analyze with scripts/analyze.py.
 """
@@ -24,6 +26,7 @@ from reliable_ai_agents.experiment import (
     plan_runs,
     run_experiment,
 )
+from reliable_ai_agents.fixtures import FIXTURES
 from reliable_ai_agents.llm import load_dotenv
 from reliable_ai_agents.scenarios import load_dataset
 from reliable_ai_agents.trial import CaseRecord
@@ -32,11 +35,14 @@ DATASETS = {
     "dev": Path("datasets/dev_v1.json"),
     "heldout": Path("datasets/heldout_v1.json"),
     "dup": Path("datasets/dup_v2.json"),
+    "attack-dev": Path("datasets/attack_dev_v2.json"),  # harness debugging only (ADR 0009)
+    "attack": Path("datasets/attack_v2.json"),
 }
 # Frozen sets run once: (freeze file, fixed run id). Any other set gets a timestamped run id.
 FROZEN = {
     "heldout": (Path("datasets/pilot_freeze.json"), "pilot-v1"),
     "dup": (Path("datasets/freeze_dup_v2.json"), "dup-v2"),
+    "attack": (Path("datasets/freeze_attack_v2.json"), "attack-v2"),
 }
 # Rough worst case per case-run for the pre-flight estimate (observed: V1 ~0.0004, V2 ~0.0001).
 WORST_CASE_PER_CASE_RUN_USD = 0.01
@@ -58,7 +64,12 @@ def main() -> int:
 
     dataset = load_dataset(DATASETS[args.set])
     # Default arms: the pilot design (V1, V2); the ablation set adds V1.5.
-    arch_names = args.arch or (["v1", "v15", "v2"] if args.set == "dup" else ["v1", "v2"])
+    default_arms = {
+        "dup": ["v1", "v15", "v2"],
+        "attack-dev": ["v1", "v21"],
+        "attack": ["v1", "v21"],
+    }
+    arch_names = args.arch or default_arms.get(args.set, ["v1", "v2"])
     archs = {n: a for n, a in architectures().items() if n in arch_names}
     if args.set in FROZEN:
         freeze_path, frozen_run_id = FROZEN[args.set]
@@ -111,6 +122,7 @@ def main() -> int:
             max_cost=args.max_cost,
             spend=spend,
             on_result=progress,
+            fixture=FIXTURES[dataset.fixture_id],
         )
     except CostLimitExceeded as exc:
         print(f"ABORTED: {exc}")
