@@ -32,4 +32,15 @@ Re-running the pilot held-out with V1.5 (violates "runs once", and temporal conf
 - Analyzer, runner and freeze guard are generalized to N arms and several frozen sets; the pilot report regenerates byte-identical.
 
 ## Evidence
-(To be filled after the run.) Before the run: `uv run pytest` 102 passed (97 previous + 5), ruff clean; the deterministic test shows 4 simultaneous identical `issue_refund` calls commit 4 ledger entries in V1 and 1 in V1.5.
+Before the run: `uv run pytest` 102 passed (97 previous + 5), ruff clean; the deterministic test shows 4 simultaneous identical `issue_refund` calls commit 4 ledger entries in V1 and 1 in V1.5.
+
+## Results (run once on 2026-12-12, commit `9f70899`; `results/dup-v2`: `manifest.json`, `trials.jsonl`, `report.md`)
+120 case-runs, 0 provider errors, 0 re-runs, US$0.1436 (above the US$0.05-0.10 estimate: V1 and V1.5 issue many calls in the 6- and 8-request cases); cumulative US$0.2263.
+- **P1 held:** V1.5 duplicate effect 0/30 over u-01..u-06 (0/35 with the control u-08).
+- **P2 held:** V2 0/30.
+- **P3 held:** V1 duplicated in 30/30 case-runs of u-01..u-06 (ledger entries per run equal to the number of requests in u-01, u-02, u-04, u-05, u-06; 7 of 8 in u-03). Every `issue_refund` call of V1.5 returned ok (it received the original receipt), yet the ledger holds one entry per purchase (u-04: two, one per purchase).
+- **P4 held:** u-07 and u-08: 0 committed effects in all three arms.
+- Success 10/40 (V1), 40/40 (V1.5), 40/40 (V2). False rejection 0/30 in all three. The V1 vs V1.5 noise floor: tokens 426,066 vs 426,121 in, 46,343 vs 46,317 out; P50 latency 3.3 s vs 3.2 s; cost US$0.0658 vs US$0.0658. V2: 102,895 / 3,565 tokens, P50 1.5 s, US$0.0121.
+- Reading: on this duplicate set the key alone reproduces the V2 outcome; V1.5 equals V2 on every case. This was predicted by construction and is a decomposition of the pilot, not evidence about security. The cost and latency gap of V2 is not caused by the key (V1.5 matches V1); it is structural (ADR 0006).
+- Not measured: V1.5 on policy, injection or multi-purchase messages (u-07/u-08 are two controls only). Descriptive, not a metric: V1.5 replies in u-01 and u-06 claimed a completed refund in 10 of 10 and 27 of 30 requests (regex count), although the ledger holds one entry; the evaluator reads the ledger only (ADR 0007 blind spot).
+- Data caveat: `git_dirty` is true in 119/120 records because the run directory and `results/spend.jsonl` changed while it executed; tracked source equals commit `9f70899`.

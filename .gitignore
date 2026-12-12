@@ -6,6 +6,7 @@ __pycache__/
 .env
 results/*
 !results/pilot-v1/
+!results/dup-v2/
 !results/dev-*/
 !results/spend.jsonl
 !results/README.md

@@ -1,6 +1,6 @@
 # Progress
 
-Current phase: 6 — Publication (implemented, pending review and commit)
+Current phase: 8 — V1.5 ablation (run done, analysis documented; results commit pending)
 
 - [x] Review and approve scope and business rules (2026-12-07)
 - [x] Approve experimental design and metrics (2026-12-07, ADR 0001)
@@ -25,6 +25,9 @@ Pilot: success 69/75 for both; V1 committed duplicates in 6/6 concurrent case-ru
 ## Phase 6 so far
 README rewritten (headline, limits, Mermaid diagrams, reproduction), `scripts/make_figures.py` (matplotlib added to the dev group) with three figures from `results/pilot-v1`, `docs/CLAIMS.md` (claim -> source; regenerated `report.md` is byte-identical), `results/README.md`, MIT `LICENSE`; dev runs and `spend.jsonl` un-ignored; three post drafts kept local (`docs/posts/`, git-ignored). 97 tests pass, ruff clean. Decision: publish the pilot as an exploratory v0.1; harder attacks, then the V1.5 ablation, are pre-registered as next experiments.
 
+## Phase 7-8 (v0.2)
+Phase 7 (planning, `docs/study/phase-7-v02-planning.md`): approved D1-D5 (ablation first, then harder attacks; no V1-hardened arm). Phase 8: V1.5 arm (`9f70899`), `dup_v2` frozen and run once: duplicate effect over u-01..u-06 V1 30/30, V1.5 0/30, V2 0/30; all four pre-registered predictions held (ADR 0008). Spend US$0.1436 (cumulative US$0.2263). Next: Phase 9 (harder attacks, ADR 0009 + pre-registration).
+
 ## Open items
 - Developer: confirm repository visibility in GitHub settings (unauthenticated request returned 404, consistent with private) and make it public only when ready; history was scanned for API keys (none).
 - CI warns that `actions/checkout@v4` and `astral-sh/setup-uv@v5` run on deprecated Node 20; bump when convenient.
@@ -32,7 +35,7 @@ README rewritten (headline, limits, Mermaid diagrams, reproduction), `scripts/ma
 - Held-out case p-05 (two purchases in one message) is a declared V2 scope limitation.
 
 ## Next action
-Review and commit Phase 6; publish the posts; then plan the next experiments (harder attacks, V1.5 ablation) as a new phase.
+Commit the Phase 8 results; then Phase 9 (harder attacks).
 
 ## Session log
 - 2026-12-07: Phase 0 critical review; all nine recommendations approved; ADR 0001 written; plan, design and progress updated; original brief moved out of the published docs.
@@ -44,3 +47,4 @@ Review and commit Phase 6; publish the posts; then plan the next experiments (ha
 - 2026-12-09: Phase 4 committed (`fed10e7`) and pushed to the existing remote; CI green.
 - 2026-12-10: Phase 5 harness built (ADR 0007); dev set run (1 rep, then 3 reps); no tuning; freeze committed (`230df30`) before the pilot; pilot run once, analyzed, documented.
 - 2026-12-11: Phase 6 executed after plan approval (option A: publish the pilot as exploratory v0.1). Figures, claims table, README, license; no API spend.
+- 2026-12-12: Phase 7 planned and approved. Phase 8: V1.5 arm + `dup_v2` frozen and committed (`9f70899`); ablation run once (120 case-runs, US$0.1436).
