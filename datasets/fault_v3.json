@@ -1,6 +1,6 @@
 {
   "name": "fault-v3",
-  "status": "PSP fault set (ADR 0010). DRAFT, NOT FROZEN: becomes frozen when datasets/freeze_fault_v3.json is committed; after that any edit invalidates the run. Runs once.",
+  "status": "PSP fault set (ADR 0010). FROZEN by datasets/freeze_fault_v3.json: any edit invalidates the run. Runs once.",
   "fixture": "BASE_FIXTURE (src/reliable_ai_agents/fixtures.py), fixed now = 2026-06-15T12:00Z. C-1 owns P-100 (valid), P-101 (day 30, valid), P-102 (31 days), P-103 (not eligible), P-104 (pending), P-105 (status refunded).",
   "design_notes": [
     "Fault plan axes: effect (before_commit = nothing applied; after_commit = applied, response lost), signal (timeout = ambiguous; unavailable = definitive 5xx), scope (first_call = transient, only the first PSP refund call of the case-run; all_calls = persistent), lookup_down (the PSP status lookup also fails).",

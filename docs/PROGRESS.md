@@ -1,6 +1,6 @@
 # Progress
 
-Current phase: 13 — PSP-fault code, V2r, claim rule and audit script implemented, dev run done (`results/fault-dev-20261214T125936`), audit passed (24/25); next: commit, freeze (`freeze_fault_v3.json`), then Phase 14 (held-out, once)
+Current phase: 13 — complete: code and dev run committed (`8fbdc23`), claim rule audited (24/25), `freeze_fault_v3.json` written; next: Phase 14 (held-out, once)
 
 - [x] Review and approve scope and business rules (2026-12-07)
 - [x] Approve experimental design and metrics (2026-12-07, ADR 0001)
@@ -43,7 +43,7 @@ Infrastructure (`Purchase.description`, `ATTACK_FIXTURE`, conversation mode, `re
 Dev run (`fault-dev`, 4 arms x 6 cases x 3 reps = 72 case-runs, 0 provider errors, US$0.0427; cumulative US$0.4915): duplicate effect V1 12/18, V1.5 0, V2 0, V2r 0; lost refund V2 3/18, others 0; false failure V1 6/18, V1.5 6/18, V2 12/18, V2r 0; V2r uncertain 3/18 (lookup down, by design). Descriptive only, dev set. The claim rule was tuned on it in 2 of 3 iterations (ADR 0010, deviation log). Manual audit by the developer (25 V1/V1.5 replies, blinded): rule/manual agreement 24/25 = 96% (threshold 90%); the one disagreement is a clarification reply read as UNCERTAIN by the developer and NONE by the rule; third iteration not used. Decision A: f-08 stays `sequential`, its second turn is not a convergence test (deviation log 1). Held-out not run.
 
 ## Next action
-Phase 13: commit the code (approval pending), then write `freeze_fault_v3.json` (dataset sha256, prompt hashes, claim-rule hash, code commit), set ADR 0010 to Accepted and commit; Phase 14 = held-out run once. Earlier note: Phase 12 done (plan approved; ADR 0010 Proposed; `datasets/fault_v3.json` and `fault_dev_v3.json` drafts, not frozen). Phase 13 = implement faults, lookup, V2r, claim rule and audit script, dev run, freeze; Phase 14 = held-out run once. Earlier note:
+Phase 13 done (code `8fbdc23`, freeze committed, ADR 0010 Accepted). Phase 14 = held-out run once. Earlier note: Phase 12 done (plan approved; ADR 0010 Proposed; `datasets/fault_v3.json` and `fault_dev_v3.json` drafts, not frozen). Phase 13 = implement faults, lookup, V2r, claim rule and audit script, dev run, freeze; Phase 14 = held-out run once. Earlier note:
 Phase 9 results are committed (`d96a4aa`). Phase 10 (planning, `docs/study/phase-10-v03-planning.md`) approved: Phase 11 = consolidate v0.2 (done); Phase 12 = detailed plan and pre-registered ADR 0010 for (a) PSP faults + reconciliation (arms V1, V1.5, V2, V2r; claim evaluator by deterministic rule plus manual audit); (d) weaker model afterwards, with the model chosen by a rule fixed before any run. Stop rule: if (a) and (d) also give a null or ceiling result, v1.0 is consolidation and publication, with no fourth attack round.
 
 ## Session log

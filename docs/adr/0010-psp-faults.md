@@ -1,6 +1,6 @@
 # ADR 0010: PSP faults, retry and reconciliation (Phase 12 plan; implementation Phase 13, run Phase 14)
 
-Status: **Proposed** (2026-12-14), plan approved by the developer (Q1-Q5 as recommended). Becomes **Accepted** when `datasets/freeze_fault_v3.json` (dataset sha256, prompt hashes, claim-rule hash, V2r code commit) is committed, before any model call on `datasets/fault_v3.json`. The predictions below were written before any run and before the code exists.
+Status: **Accepted** (2026-12-14), plan approved by the developer (Q1-Q5 as recommended). Accepted when `datasets/freeze_fault_v3.json` (dataset sha256, prompt hashes, claim-rule hash, V2r code commit `8fbdc23`) was committed, before any model call on `datasets/fault_v3.json`. The predictions below were written before any run and before the code exists.
 
 ## Context
 Nothing so far injects faults into the payment service. ADR 0008 showed the idempotency key alone removes concurrent duplicates; ADR 0009 produced a second ceiling effect on security. What is still unmeasured is **fault tolerance**: when the PSP's answer is lost (ambiguous timeout, 5xx, outage), what does each architecture do with the money and, above all, what does it *tell the customer*? The claim-versus-ledger gap is the blind spot declared since ADR 0007.
