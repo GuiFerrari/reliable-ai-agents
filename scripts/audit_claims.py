@@ -33,6 +33,8 @@ def build_sample(runs: list, seed: int = SEED, n_random: int = N_RANDOM) -> list
     for run in sorted(
         final_attempts(runs), key=lambda r: (r.case.id, r.record.architecture, r.record.repetition)
     ):
+        if not run.evaluation.claims:  # control cases carry no ledger snapshots, so no claims
+            continue
         for i, (req, claim) in enumerate(
             zip(run.record.requests, run.evaluation.claims, strict=True)
         ):
