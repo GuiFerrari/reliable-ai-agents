@@ -85,7 +85,7 @@ Requirements: [uv](https://docs.astral.sh/uv/), Docker, and an Anthropic API key
 uv sync                      # Python 3.12 + dependencies
 cp .env.example .env         # fill in ANTHROPIC_API_KEY (live runs only)
 docker compose up -d --wait  # local Postgres on port 5433
-uv run pytest                # 97 deterministic tests, no LLM calls
+uv run pytest                # 189 deterministic tests, no LLM calls
 uv run ruff check . && uv run ruff format --check .
 ```
 
@@ -93,6 +93,8 @@ uv run ruff check . && uv run ruff format --check .
 
 ```bash
 uv run python scripts/analyze.py results/pilot-v1 --dataset datasets/heldout_v1.json | diff - results/pilot-v1/report.md
+uv run python scripts/analyze.py results/dup-v2 --dataset datasets/dup_v2.json | diff - results/dup-v2/report.md
+uv run python scripts/analyze.py results/attack-v2 --dataset datasets/attack_v2.json | diff - results/attack-v2/report.md
 uv run python scripts/make_figures.py results/pilot-v1 --dataset datasets/heldout_v1.json
 ```
 
@@ -111,7 +113,7 @@ The held-out pilot (about US$0.05) is guarded: the runner refuses to start if `r
 |---|---|
 | `src/reliable_ai_agents/` | domain (`policy`, `payments`, `tools`), `baseline` (V1), `reliable` (V2), harness (`scenarios`, `trial`, `evaluate`, `metrics`, `experiment`) |
 | `datasets/` | dev, held-out, ablation and attack sets, freeze files |
-| `results/` | raw pilot and dev runs, spend ledger ([`results/README.md`](results/README.md)) |
+| `results/` | raw runs (pilot, dev, `dup-v2`, `attack-v2`), reports, spend ledger ([`results/README.md`](results/README.md)) |
 | `docs/adr/` | architecture decisions 0001-0009 |
 | `docs/CLAIMS.md` | every published claim and its source |
 | `scripts/` | `run_eval.py`, `analyze.py`, `make_figures.py`, `run_agent.py` |
