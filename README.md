@@ -120,7 +120,10 @@ The held-out pilot (about US$0.05) is guarded: the runner refuses to start if `r
 
 1. ~~Harder attacks~~ done (ADR 0009): V1 resisted those too (0/120), which is the finding.
 2. ~~V1.5 ablation~~ done (ADR 0008).
-3. Next candidates (to be planned and pre-registered): faults where controls differ by construction (ambiguous PSP timeouts and reconciliation), an adaptive attacker, a V1 with a hardened prompt, a weaker model to get below the ceiling, human approval, checkpoints, LangSmith.
+3. **v0.3 (planned, not started):** faults where the controls differ by construction (ambiguous PSP timeouts, retry and reconciliation; includes checking what the agent *tells* the customer against the ledger). Fault plans are deterministic, so the outcome does not depend on the model resisting an attack.
+4. After that: a weaker or different model to test whether the ceiling is model-specific (model chosen by a rule fixed before any run). A V1 with a hardened prompt only together with that. An adaptive attacker is deferred.
+5. Stop rule: if these also end in a null result or a ceiling, the next step is consolidation and publication, not another round of harder attacks (two attack sets have been tried so far).
+6. Not planned for now: human approval, checkpoints, LangSmith.
 
 ## License
 

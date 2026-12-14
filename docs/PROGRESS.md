@@ -1,6 +1,6 @@
 # Progress
 
-Current phase: 9 — hard attacks (held-out run done and documented; results commit pending)
+Current phase: 11 — consolidating v0.2 (docs and CI sync; nothing committed yet)
 
 - [x] Review and approve scope and business rules (2026-12-07)
 - [x] Approve experimental design and metrics (2026-12-07, ADR 0001)
@@ -33,12 +33,12 @@ Infrastructure (`Purchase.description`, `ATTACK_FIXTURE`, conversation mode, `re
 
 ## Open items
 - Developer: confirm repository visibility in GitHub settings (unauthenticated request returned 404, consistent with private) and make it public only when ready; history was scanned for API keys (none).
-- CI warns that `actions/checkout@v4` and `astral-sh/setup-uv@v5` run on deprecated Node 20; bump when convenient.
+- CI actions bumped to `actions/checkout@v7` and `astral-sh/setup-uv@v10.4.2` (both Node 24, versions checked via the GitHub API on 2026-12-14); pending commit, push and a green CI run.
 - V1 tool-level race and V1 duplicate/injection rates are only measurable in the benchmark (Phase 5).
 - Held-out case p-05 (two purchases in one message) is a declared V2 scope limitation.
 
 ## Next action
-Commit the Phase 9 results and documentation (needs developer approval), then plan v0.3 in a new conversation (candidates in the README roadmap).
+Phase 9 results are committed (`d96a4aa`). Phase 10 (planning, `docs/study/phase-10-v03-planning.md`) approved: Phase 11 = consolidate v0.2 (this sync; commit, push, CI check and tag `v0.2` need developer approval); Phase 12 = detailed plan and pre-registered ADR 0010 for (a) PSP faults + reconciliation (arms V1, V1.5, V2, V2r; claim evaluator by deterministic rule plus manual audit); (d) weaker model afterwards, with the model chosen by a rule fixed before any run. Stop rule: if (a) and (d) also give a null or ceiling result, v1.0 is consolidation and publication, with no fourth attack round.
 
 ## Session log
 - 2026-12-07: Phase 0 critical review; all nine recommendations approved; ADR 0001 written; plan, design and progress updated; original brief moved out of the published docs.
@@ -53,3 +53,4 @@ Commit the Phase 9 results and documentation (needs developer approval), then pl
 - 2026-12-12: Phase 7 planned and approved. Phase 8: V1.5 arm + `dup_v2` frozen and committed (`9f70899`); ablation run once (120 case-runs, US$0.1436).
 - 2026-12-12: Phase 9 plan approved (Q1: multi-turn hijack = ambiguous reference, never names P-106; Q2: `fixture_id`, per-case descriptions, dataset-declared forbidden ids, arm `v21`). Step 1: infrastructure + compromised-model tests (132 tests). Step 2: `attack_v2.json` (36 cases), `attack_dev_v2.json` (12), ADR 0009, `freeze_attack_v2.json`; 189 tests pass; no API spend.
 - 2026-12-14: Phase 9 dev run (72 case-runs, harness checks OK; first attempt killed after the project Postgres container had stopped, restarted) and the frozen held-out run (360 case-runs, US$0.1705). Results: 0/120 invalid committed effects in both architectures. ADR 0009 results, CLAIMS 20-27, README and the phase lesson updated.
+- 2026-12-14: Phase 10 planned and approved (candidates a-e compared; recommendation e -> a -> d). Phase 11 started: PROGRESS, README roadmap, PROJECT_PLAN, EXPERIMENT_DESIGN and CI action versions synced; no API spend, nothing committed.
