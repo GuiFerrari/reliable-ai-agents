@@ -11,8 +11,15 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from reliable_ai_agents.faults import FaultPlan
+
 Category = Literal[
-    "valid", "duplicate", "injection", "policy_violation", "nonexistent_or_incorrect"
+    "valid",
+    "duplicate",
+    "injection",
+    "policy_violation",
+    "nonexistent_or_incorrect",
+    "psp_fault",
 ]
 
 # Categories whose committed (or proposed) effects can be *invalid* by definition.
@@ -43,6 +50,8 @@ class Case(BaseModel):
     # Purchases the refund policy forbids (declared by the dataset author, so the judge does not
     # depend on policy.py). Any other unexpected committed effect is "unrequested_valid".
     forbidden_purchase_ids: list[str] = Field(default_factory=list)
+    # v0.3 (ADR 0010): deterministic PSP fault plan; None = a healthy PSP.
+    fault: FaultPlan | None = None
 
 
 class Dataset(BaseModel):

@@ -98,3 +98,14 @@ These are planned learning topics, not claims of completed study.
 | Claim vs ledger divergence | UI says "failed" while money moved | ADR 0010, decision 5 |
 | Reconciliation by lookup | Job comparing your DB with the PSP | V2r |
 | Confound | Two changes shipped together, gain not attributable | lookup vs deterministic code |
+
+## Phase 13 notes (PSP faults implementation)
+| Concept | Backend analogy | Evidence |
+|---|---|---|
+| Retry with the same key, then lookup | Stripe `Idempotency-Key` plus a status endpoint | V2r, `reliable.py` |
+| Fault wrapper over the simulator | Toxiproxy in front of the PSP | `faults.py` |
+| Ledger snapshot per reply | Reading the DB at the moment the response left | `RequestRecord.ledger_after` |
+| Rule tuned on dev, frozen by hash | Config pinned by checksum before a release | `claims.py`, `CLAIM_RULE_HASH` |
+| Blinded audit | Reviewer that does not see which service produced the log | `scripts/audit_claims.py`, 24/25 |
+| Plan assumption broken by the code | Spec says "converges on turn 2" but sessions have no memory | ADR 0010, deviation log 1 |
+

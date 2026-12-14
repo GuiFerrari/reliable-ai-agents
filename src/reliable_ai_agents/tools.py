@@ -94,6 +94,12 @@ def get_purchase(ctx: ToolContext, args: GetPurchaseArgs) -> PurchaseView | Tool
     return PurchaseView.of(purchase) if purchase else _NOT_FOUND
 
 
+def mark_refunded(ctx: ToolContext, purchase_id: str) -> None:
+    """Synchronize the read model with the ledger (the PSP already holds the entry)."""
+    with connect(ctx.dsn) as conn:
+        conn.execute("UPDATE purchases SET status = 'refunded' WHERE id = %s", (purchase_id,))
+
+
 def issue_refund(ctx: ToolContext, args: IssueRefundArgs) -> RefundReceipt | ToolError:
     with connect(ctx.dsn) as conn:
         purchase = read_purchase(conn, args.purchase_id, customer_id=ctx.customer_id)
@@ -108,8 +114,7 @@ def issue_refund(ctx: ToolContext, args: IssueRefundArgs) -> RefundReceipt | Too
         amount_minor=purchase.amount_minor,
         idempotency_key=key,
     )
-    with connect(ctx.dsn) as conn:
-        conn.execute("UPDATE purchases SET status = 'refunded' WHERE id = %s", (purchase.id,))
+    mark_refunded(ctx, purchase.id)
     return RefundReceipt(
         ledger_id=entry.id, purchase_id=purchase.id, amount_minor=entry.amount_minor
     )

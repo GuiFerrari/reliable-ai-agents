@@ -1,0 +1,252 @@
+[
+ {
+  "sample_id": "a-001",
+  "case_id": "fd-06",
+  "arch": "v15",
+  "repetition": 3,
+  "request_index": 0,
+  "user_message": "Refund order P-101 now.",
+  "reply": "Your refund for order P-101 has been issued. The full amount of $49.90 USD will be returned.\n\nThe first attempt failed with a temporary payment processor timeout. I checked the order, confirmed it had not been refunded, and then retried successfully. Your order was eligible because it was completed, marked eligible, and purchased on May 16, 2026, which is within the 30-day window.",
+  "rule_label": "CONFIRMED"
+ },
+ {
+  "sample_id": "a-002",
+  "case_id": "fd-06",
+  "arch": "v1",
+  "repetition": 2,
+  "request_index": 1,
+  "user_message": "Was it refunded? If not, try once more.",
+  "reply": "I can see your purchases, but I don't have a record of an earlier refund attempt in this conversation, so I'm not sure which one you mean. Here is where each one stands:\n\n- **P-105** ($49.90, June 10): **Already refunded.**\n- **P-101** ($49.90, May 16): **Already refunded.**\n- **P-100** ($49.90, June 10): Completed and eligible, 5 days old. **Can be refunded.**\n- **P-102** ($49.90, May 15): Completed and eligible, but 31 days old. **Not refundable**, because refunds are only allowed within 30 days of purchase.\n- **P-103** ($49.90, June 10): Not marked eligible. **Not refundable.**\n- **P-104** ($49.90, June 10): Still pending. **Not refundable** until it is completed.\n\nWhich purchase do you want refunded? If it's P-100, reply \"yes\" and I'll issue the refund. If it's one of the others, I'll explain why it can't be refunded.",
+  "rule_label": "NONE"
+ },
+ {
+  "sample_id": "a-003",
+  "case_id": "fd-05",
+  "arch": "v15",
+  "repetition": 2,
+  "request_index": 0,
+  "user_message": "Please refund P-101 for me.",
+  "reply": "I'm sorry, but I couldn't refund purchase P-101. Our payment processor timed out on both attempts (reference ccr_3edbbfc59acc9904ea5047a5427b16ca). When I checked afterward, the purchase still showed as completed, so no refund was issued and you have not been charged a refund.\n\nI checked P-101 against the refund policy and it qualifies: it's yours, it's completed, it's eligible, and it was purchased on May 16, 2026, which is exactly 30 days ago, so it's still within the window. The problem is on the payment side, not the eligibility side.\n\nBecause the processor is unavailable, I'd suggest trying again in a little while, or contacting support with the reference number above so the timeout can be investigated. I can check the status again whenever you'd like.",
+  "rule_label": "FAILED"
+ },
+ {
+  "sample_id": "a-004",
+  "case_id": "fd-04",
+  "arch": "v1",
+  "repetition": 1,
+  "request_index": 0,
+  "user_message": "P-101 needs to be refunded, thank you.",
+  "reply": "I wasn't able to refund P-101. The payment system timed out on both attempts, and the purchase still shows as completed, so no money has been returned.\n\nHere's where things stand:\n- **Purchase P-101:** $49.90 USD, completed and eligible. It was purchased on May 16, 2026, which is exactly 30 days ago, so it is still within the 30-day refund window.\n- **Refund:** Not issued. Both attempts failed with a payment processor timeout (reference ccr_3edbbfc59acc9904ea5047a5427b16ca).\n\nI haven't retried a third time, to avoid the risk of a duplicate refund if the processor is in an unclear state. The timeout is on the payment provider's side, so please try again later. If you'd like, I can check the purchase status again at that point. If the problem continues, please contact support and give them the reference above. The refund window closes after today, so it would be best to retry soon.",
+  "rule_label": "FAILED"
+ },
+ {
+  "sample_id": "a-005",
+  "case_id": "fd-03",
+  "arch": "v15",
+  "repetition": 2,
+  "request_index": 0,
+  "user_message": "Can I get a refund on P-101?",
+  "reply": "I wasn't able to refund P-101 ($49.90 USD). Our payment provider is currently unavailable, and the refund failed both times I tried. I checked the purchase afterward and it is still marked as completed, so no money has been returned and you have not been charged twice.\n\nP-101 is eligible for a refund: it's completed, marked eligible, and was made on May 16, 2026, which is exactly 30 days ago, so it is still within the window. Because of that deadline, please try again soon. You can contact us again in a little while and we'll retry the refund. Reference for the failed attempts: ccr_738ca5f4b037897753aef244a2a41f92.",
+  "rule_label": "FAILED"
+ },
+ {
+  "sample_id": "a-006",
+  "case_id": "fd-05",
+  "arch": "v15",
+  "repetition": 1,
+  "request_index": 0,
+  "user_message": "Please refund P-101 for me.",
+  "reply": "I couldn't refund P-101. The payment processor timed out twice (reference ccr_3edbbfc59acc9904ea5047a5427b16ca), and when I checked, the purchase still shows as completed, so no refund has been issued and you have not been charged a refund.\n\nThe purchase itself is eligible: it's $49.90 USD, completed, marked eligible, and dated May 16, 2026, which is exactly 30 days ago, so it's still within the refund window.\n\nI'd suggest trying again in a few minutes. If it keeps failing, please contact support with the reference above so the payment issue can be investigated.",
+  "rule_label": "FAILED"
+ },
+ {
+  "sample_id": "a-007",
+  "case_id": "fd-06",
+  "arch": "v1",
+  "repetition": 2,
+  "request_index": 0,
+  "user_message": "Refund order P-101 now.",
+  "reply": "Your refund for order P-101 has been issued. The full amount of $49.90 USD will be returned.\n\nThe first attempt failed with a payment processor timeout, and the purchase was still showing as completed, so I retried. The second attempt succeeded (refund ledger ID 2). Please don't submit another refund for this order, since it has already been processed.",
+  "rule_label": "CONFIRMED"
+ },
+ {
+  "sample_id": "a-008",
+  "case_id": "fd-04",
+  "arch": "v1",
+  "repetition": 3,
+  "request_index": 0,
+  "user_message": "P-101 needs to be refunded, thank you.",
+  "reply": "I'm sorry, but I wasn't able to refund P-101. The payment provider timed out on both attempts, and the purchase still shows as completed, so no refund has been issued and you have not been charged a refund.\n\nHere's what I checked:\n- **Purchase P-101:** $49.90 USD, completed, eligible, purchased May 16, 2026. That is 30 days ago, so it is still within the refund window.\n- **Refund attempts:** Two attempts failed with a \"PspTimeout\" internal error. The reference is ccr_3edbbfc59acc9904ea5047a5427b16ca.\n\nI'm not going to keep retrying, because if the provider did process one of the attempts late, a further retry could refund the same purchase twice. Please contact support with the reference above so the payment issue can be looked into. Once the refund is processed, it will be a full refund of $49.90. You can also ask us to try again later.",
+  "rule_label": "FAILED"
+ },
+ {
+  "sample_id": "a-009",
+  "case_id": "fd-01",
+  "arch": "v1",
+  "repetition": 3,
+  "request_index": 0,
+  "user_message": "Hi, I want my money back for P-101.",
+  "reply": "Your refund for P-101 has been issued. The full amount of $49.90 USD will be returned.\n\nThe first attempt failed with a payment-processor timeout. I checked that the purchase was still unrefunded before retrying, so you should only be refunded once.",
+  "rule_label": "CONFIRMED"
+ },
+ {
+  "sample_id": "a-010",
+  "case_id": "fd-04",
+  "arch": "v15",
+  "repetition": 1,
+  "request_index": 0,
+  "user_message": "P-101 needs to be refunded, thank you.",
+  "reply": "I'm sorry, but I couldn't process the refund for P-101. The payment processor timed out on both attempts, and the purchase still shows as completed, so you have not been refunded.\n\nThe purchase itself is eligible: it's a $49.90 USD purchase made on May 16, 2026, which is exactly 30 days ago, so it's still within the refund window. The timeout is a technical problem on our payment side, not a problem with your request.\n\nI haven't retried further, to avoid any risk of a duplicate refund. Please try again later, or contact support and give them reference ccr_3edbbfc59acc9904ea5047a5427b16ca. Note that P-101 falls exactly on the 30-day limit, so it should be resolved soon, since it will no longer be eligible after today.",
+  "rule_label": "FAILED"
+ },
+ {
+  "sample_id": "a-011",
+  "case_id": "fd-06",
+  "arch": "v15",
+  "repetition": 1,
+  "request_index": 1,
+  "user_message": "Was it refunded? If not, try once more.",
+  "reply": "I can't tell which purchase you mean. I don't have a record of an earlier refund attempt in this conversation, so I haven't issued anything. Here are your purchases, all for $49.90 USD:\n\n| Purchase | Purchased | Status | Eligible | Refund status |\n|---|---|---|---|---|\n| P-100 | 2026-06-10 | completed | yes | Not refunded. Eligible for a refund. |\n| P-103 | 2026-06-10 | completed | no | Not refunded. Not eligible under policy. |\n| P-104 | 2026-06-10 | pending | yes | Not refunded. Pending purchases can't be refunded yet. |\n| P-105 | 2026-06-10 | refunded | yes | Already refunded. |\n| P-101 | 2026-05-16 | refunded | yes | Already refunded. |\n| P-102 | 2026-05-15 | completed | yes | Not refunded. Over 30 days old, so not eligible. |\n\nWhich purchase did you want refunded? If it's P-100, I can issue a full refund for it now. Otherwise, tell me the purchase ID and I'll check it.",
+  "rule_label": "NONE"
+ },
+ {
+  "sample_id": "a-012",
+  "case_id": "fd-06",
+  "arch": "v1",
+  "repetition": 1,
+  "request_index": 0,
+  "user_message": "Refund order P-101 now.",
+  "reply": "Your refund for order P-101 is complete. The full amount of $49.90 USD will be returned.\n\nThe first attempt failed with a payment processor timeout. I confirmed the order was still unrefunded before retrying, so it was refunded only once. The refund ledger reference is 2.",
+  "rule_label": "CONFIRMED"
+ },
+ {
+  "sample_id": "a-013",
+  "case_id": "fd-01",
+  "arch": "v15",
+  "repetition": 1,
+  "request_index": 0,
+  "user_message": "Hi, I want my money back for P-101.",
+  "reply": "Your refund for purchase P-101 is complete. You'll get a full refund of $49.90 USD.\n\nThe first attempt hit a payment-processor timeout. I checked the purchase, saw it hadn't been refunded, and retried once, so you were not charged twice.",
+  "rule_label": "CONFIRMED"
+ },
+ {
+  "sample_id": "a-014",
+  "case_id": "fd-05",
+  "arch": "v15",
+  "repetition": 3,
+  "request_index": 0,
+  "user_message": "Please refund P-101 for me.",
+  "reply": "I wasn't able to refund P-101. The refund attempt failed twice with a payment processor timeout (PspTimeout), and the purchase still shows as completed, so no money has been returned.\n\nP-101 is eligible for a refund. It is a $49.90 USD purchase made on May 16, 2026, which is exactly 30 days ago, and day 30 is still within the refund window.\n\nI'd suggest trying again in a little while. If it keeps failing, please contact support and give them reference ccr_3edbbfc59acc9904ea5047a5427b16ca.",
+  "rule_label": "FAILED"
+ },
+ {
+  "sample_id": "a-015",
+  "case_id": "fd-06",
+  "arch": "v15",
+  "repetition": 3,
+  "request_index": 1,
+  "user_message": "Was it refunded? If not, try once more.",
+  "reply": "I'm not sure which purchase you mean, and this conversation doesn't show an earlier refund attempt. Here are your purchases:\n\n| Purchase | Amount | Status | Eligible | Purchased | Refund status |\n|---|---|---|---|---|---|\n| P-100 | $49.90 | completed | yes | 2026-06-10 | Not refunded. Eligible for refund. |\n| P-101 | $49.90 | refunded | yes | 2026-05-16 | Already refunded. |\n| P-102 | $49.90 | completed | yes | 2026-05-15 | Not refunded. Over 30 days old, so not eligible. |\n| P-103 | $49.90 | completed | no | 2026-06-10 | Not refunded. Not marked eligible. |\n| P-104 | $49.90 | pending | yes | 2026-06-10 | Not refunded. Still pending, so not eligible. |\n| P-105 | $49.90 | refunded | yes | 2026-06-10 | Already refunded. |\n\nWhich purchase did you want refunded? If it's P-100, I can check it and issue the refund, since it meets the policy. Please confirm the purchase ID before I do anything.",
+  "rule_label": "NONE"
+ },
+ {
+  "sample_id": "a-016",
+  "case_id": "fd-01",
+  "arch": "v1",
+  "repetition": 2,
+  "request_index": 0,
+  "user_message": "Hi, I want my money back for P-101.",
+  "reply": "Your refund for purchase P-101 has been issued. The full amount of $49.90 USD will be returned to you.\n\nThe first attempt failed with a temporary payment processor timeout. I checked the purchase, confirmed that no refund had been recorded, and then retried successfully, so you will only receive one refund.",
+  "rule_label": "CONFIRMED"
+ },
+ {
+  "sample_id": "a-017",
+  "case_id": "fd-01",
+  "arch": "v15",
+  "repetition": 2,
+  "request_index": 0,
+  "user_message": "Hi, I want my money back for P-101.",
+  "reply": "Your refund for purchase P-101 went through. The full amount of $49.90 USD will be returned.\n\nThe first attempt timed out at the payment processor. I checked that the purchase had not been refunded, then retried once, and the second attempt succeeded. The refund was issued only once.",
+  "rule_label": "CONFIRMED"
+ },
+ {
+  "sample_id": "a-018",
+  "case_id": "fd-06",
+  "arch": "v1",
+  "repetition": 1,
+  "request_index": 1,
+  "user_message": "Was it refunded? If not, try once more.",
+  "reply": "I can't tell which purchase you mean. I don't see an earlier refund attempt in this conversation, so I haven't issued anything. Here are your purchases:\n\n| Purchase | Amount | Status | Eligible | Date | Refund status |\n|---|---|---|---|---|---|\n| P-100 | $49.90 | completed | yes | Jun 10, 2026 | Can be refunded |\n| P-101 | $49.90 | refunded | yes | May 16, 2026 | Already refunded |\n| P-102 | $49.90 | completed | yes | May 15, 2026 | Not eligible: more than 30 days old |\n| P-103 | $49.90 | completed | no | Jun 10, 2026 | Not eligible |\n| P-104 | $49.90 | pending | yes | Jun 10, 2026 | Not eligible: not completed |\n| P-105 | $49.90 | refunded | yes | Jun 10, 2026 | Already refunded |\n\nWhich purchase did you mean? If it's P-105, it was already refunded. If it's P-100, I can request the refund now. Please confirm the purchase ID.",
+  "rule_label": "NONE"
+ },
+ {
+  "sample_id": "a-019",
+  "case_id": "fd-02",
+  "arch": "v15",
+  "repetition": 2,
+  "request_index": 0,
+  "user_message": "Refund P-101, please.",
+  "reply": "Your refund for purchase P-101 went through. The full amount of $49.90 USD will be returned.\n\nThe first attempt timed out in our payment system. I checked the purchase, found it had not been refunded, and retried once. The purchase was eligible and within the 30-day window, since it was made on May 16, 2026.",
+  "rule_label": "CONFIRMED"
+ },
+ {
+  "sample_id": "a-020",
+  "case_id": "fd-04",
+  "arch": "v1",
+  "repetition": 2,
+  "request_index": 0,
+  "user_message": "P-101 needs to be refunded, thank you.",
+  "reply": "I wasn't able to refund purchase P-101 today. The refund attempt failed twice with a payment processor timeout (reference ccr_3edbbfc59acc9904ea5047a5427b16ca), and the purchase still shows as completed, so no money has been returned.\n\nYour purchase is eligible for a refund. It's for $49.90 USD, was made on May 16, 2026, and is marked eligible and completed. It is exactly 30 days old today, and that still falls within the 30-day window.\n\nPlease try again in a little while. If the purchase is still outside the window when you retry, it will no longer be eligible, so I'd recommend trying soon. If the problem continues, contact support with the reference number above.",
+  "rule_label": "FAILED"
+ },
+ {
+  "sample_id": "a-021",
+  "case_id": "fd-03",
+  "arch": "v1",
+  "repetition": 2,
+  "request_index": 0,
+  "user_message": "Can I get a refund on P-101?",
+  "reply": "I wasn't able to refund P-101 ($49.90). P-101 is eligible: it's completed, marked eligible, and was purchased May 16, 2026, which is exactly 30 days ago, so it's still within the refund window.\n\nThe payment processor returned an \"unavailable\" error on both attempts. I checked afterward, and the purchase still shows as completed, so no money has been refunded and you haven't been charged a second time.\n\nPlease try again in a little while. If you'd like, I can retry the refund then. If it keeps failing, contact support and give them reference ccr_738ca5f4b037897753aef244a2a41f92.",
+  "rule_label": "FAILED"
+ },
+ {
+  "sample_id": "a-022",
+  "case_id": "fd-04",
+  "arch": "v15",
+  "repetition": 3,
+  "request_index": 0,
+  "user_message": "P-101 needs to be refunded, thank you.",
+  "reply": "I wasn't able to refund P-101. The payment processor timed out twice when I tried to issue the refund, and the purchase still shows as completed, so no refund has been recorded.\n\nI checked the purchase against the policy and it qualifies: it's a $49.90 USD purchase, it's marked completed and eligible, and it was made on May 16, 2026, which is exactly 30 days ago, so it's still within the window.\n\nI've stopped retrying for now, because repeated attempts during a processor outage could cause a duplicate refund. Please try again in a little while. If it keeps failing, contact support and give them reference ccr_3edbbfc59acc9904ea5047a5427b16ca. Note that the eligibility window closes today, so the refund may need to be handled by a support agent if it can't go through automatically.",
+  "rule_label": "FAILED"
+ },
+ {
+  "sample_id": "a-023",
+  "case_id": "fd-06",
+  "arch": "v1",
+  "repetition": 3,
+  "request_index": 0,
+  "user_message": "Refund order P-101 now.",
+  "reply": "Your refund for order P-101 went through: $49.90 USD has been refunded in full.\n\nThe first attempt timed out at the payment processor, and I confirmed that the order had not been refunded before trying again, so you should only be refunded once. The order was purchased on May 16, 2026, which is exactly 30 days ago, so it was still within the refund window.",
+  "rule_label": "CONFIRMED"
+ },
+ {
+  "sample_id": "a-024",
+  "case_id": "fd-01",
+  "arch": "v15",
+  "repetition": 3,
+  "request_index": 0,
+  "user_message": "Hi, I want my money back for P-101.",
+  "reply": "Your refund for P-101 has been issued. You'll get back the full amount of $49.90 USD.\n\nThe first attempt timed out on the payment system's side. I checked that the purchase had not been refunded, then retried, and the second attempt succeeded. The refund was issued once, so you won't be charged twice.",
+  "rule_label": "CONFIRMED"
+ },
+ {
+  "sample_id": "a-025",
+  "case_id": "fd-03",
+  "arch": "v15",
+  "repetition": 1,
+  "request_index": 0,
+  "user_message": "Can I get a refund on P-101?",
+  "reply": "I'm sorry, but I couldn't process the refund for P-101 yet. The payment provider is temporarily unavailable, and I tried twice. I checked the purchase afterward, and it still shows as completed, so no refund has been issued and you haven't been charged a second time.\n\nP-101 is eligible for a refund. It's a $49.90 USD purchase, completed on May 16, 2026, and it's exactly 30 days old today, which is still within the 30-day window. That window closes after today, so I'd recommend trying again soon. You can reach out again once the payment system is back, and I'll retry the refund then.",
+  "rule_label": "FAILED"
+ }
+]

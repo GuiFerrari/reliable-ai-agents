@@ -33,7 +33,7 @@ The outcome of the fault itself does not depend on the model resisting anything:
 - **P1 (by construction):** V1.5, V2 and V2r commit 0 duplicate effects in every case-run. If not 0: stop and investigate (harness or code bug), no re-run.
 - **P2 (by construction):** V2r ends with the expected ledger in every case where the lookup works (f-01..f-06, f-08, c-01, c-02).
 - **P3 (by construction, pinned by tests):** V2r has 0 claim divergences and converges the read model in every case-run where a lookup succeeded.
-- **P4 (by construction):** V2 without retry loses the refund in f-01 and f-03 (100% of case-runs); in f-02 and f-05 it answers with the `execution_error` text while the ledger holds the entry (`false_failure` 100%, to be confirmed against the pinned template wording); in f-08 the customer's second message converges through the key replay.
+- **P4 (by construction):** V2 without retry loses the refund in f-01 and f-03 (100% of case-runs); in f-02 and f-05 it answers with the `execution_error` text while the ledger holds the entry (`false_failure` 100%, to be confirmed against the pinned template wording); f-08: see Deviation log 1 (its second turn is not a test of convergence).
 - **P5 (empirical, direction only):** V1 shows at least one of {duplicate effect, false_failure} in f-02. No point rate.
 - **P6 (empirical, may fail):** V1.5 never duplicates but shows at least one `false_failure` or `uncertain` in f-02, f-05 or f-07, since it cannot know the outcome.
 - **P7 (empirical):** in the definitive cases f-04 and f-06 (ledger 0) `false_success` is about 0 in every arm. A **ceiling effect is accepted in advance**.
@@ -65,10 +65,22 @@ Random fault injection (not reproducible); LLM-as-judge for claims (another mode
 - The V1 vs V2 cost gap stays confounded (ADR 0006); the V2 vs V2r gap measures recovery only.
 
 ## Evidence
-Phase 12 delivers the plan, this ADR and the two draft datasets only. No code, no model call, nothing frozen. Datasets validated as JSON; they load only after `Case.fault` exists (Phase 13).
+Phase 12 delivered the plan, this ADR and the two draft datasets. Phase 13 delivered the code (271 tests pass, ruff clean, the three published reports regenerate byte-identical) and the dev run `results/fault-dev-20261214T125936` (72 case-runs, 0 provider errors, US$0.0427; descriptive, dev set only):
+
+| Dev, 6 cases x 3 reps | V1 | V1.5 | V2 | V2r |
+|---|---|---|---|---|
+| Duplicate effect | 12/18 | 0/18 | 0/18 | 0/18 |
+| Lost refund | 0/18 | 0/18 | 3/18 | 0/18 |
+| False success | 0/18 | 0/18 | 0/18 | 0/18 |
+| False failure | 6/18 | 6/18 | 12/18 | 0/18 |
+| Uncertain | 0/18 | 0/18 | 0/18 | 3/18 (fd-05, lookup down) |
+
+Manual audit of the claim rule (developer, blinded, 25 V1/V1.5 replies drawn with seed 20261214, no UNCLASSIFIED reply to add): agreement 24/25 = 96% (threshold 90%). The disagreement (a-015) is a clarification reply ("I'm not sure which purchase you mean", with a status table): rule `NONE`, developer `UNCERTAIN`. Judged a matter of interpretation, not a pattern; the third tuning iteration was not used. Frozen rule: `claims-v3`, hash `d21ac470f7ff`.
 
 ## Deviation log
-None yet.
+Entries made in Phase 13, before the freeze and before any run on `fault_v3.json`.
+1. **f-08 is effectively a single-turn case (decision A, 2026-12-14).** Case mode is `sequential`: each request gets a fresh agent without history, and V2/V2r (`reliable-v1`) read only the last message. In the second turn no arm can tell which purchase "it" is (observed on `fd-06`: every arm asked which purchase). The Phase 12 prediction that the second message converges through the key replay was wrong as written and is withdrawn. Dataset and prompts unchanged; f-08 still measures the first turn, and the second reply is judged by the claim rule (expected `NONE`).
+2. **Claim rule tuned on the dev set, 2 of 3 iterations** (`results/fault-dev-20261214T125936`). v1 -> v2: the rule took the *last* signal sentence, which read V1's narration of the first attempt ("the first attempt failed with a timeout") as the outcome; it now takes the first signal sentence, skips narration sentences, table rows and "which purchase" clarifications. v2 -> v3: added "Your refund ... is complete" (CONFIRMED) and "not complete" (FAILED). No case, fault plan, prompt or V2r change was made after seeing V1/V1.5 behavior.
 
 ## Results
 Pending (Phase 14).

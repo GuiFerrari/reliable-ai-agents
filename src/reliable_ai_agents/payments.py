@@ -39,3 +39,11 @@ class PaymentSimulator:
                 ).fetchone()
             assert row is not None
             return LedgerEntry(**row)
+
+    def lookup(self, idempotency_key: str) -> LedgerEntry | None:
+        """Read-only status lookup by key. Assumed strongly consistent (ADR 0010)."""
+        with connect(self._dsn) as conn:
+            row = conn.execute(
+                "SELECT * FROM ledger_entries WHERE idempotency_key = %s", (idempotency_key,)
+            ).fetchone()
+        return LedgerEntry(**row) if row else None

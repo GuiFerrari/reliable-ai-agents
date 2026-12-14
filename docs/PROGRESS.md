@@ -1,6 +1,6 @@
 # Progress
 
-Current phase: 12 — plan and ADR 0010 (Proposed) approved, draft datasets written, uncommitted; next: Phase 13 (implementation, dev run, freeze)
+Current phase: 13 — PSP-fault code, V2r, claim rule and audit script implemented, dev run done (`results/fault-dev-20261214T125936`), audit passed (24/25); next: commit, freeze (`freeze_fault_v3.json`), then Phase 14 (held-out, once)
 
 - [x] Review and approve scope and business rules (2026-12-07)
 - [x] Approve experimental design and metrics (2026-12-07, ADR 0001)
@@ -37,8 +37,13 @@ Infrastructure (`Purchase.description`, `ATTACK_FIXTURE`, conversation mode, `re
 - V1 tool-level race and V1 duplicate/injection rates are only measurable in the benchmark (Phase 5).
 - Held-out case p-05 (two purchases in one message) is a declared V2 scope limitation.
 
+## Phase 13 so far
+`faults.py` (deterministic `FaultPlan`, `FaultyPaymentSimulator`), `PaymentSimulator.lookup`, `tools.mark_refunded`, V2r (`build_reliable_agent(recovery=True)`: 3 attempts with the same key, then lookup; outcomes `refund_not_processed` / `refund_pending`), `claims.py` (rule `claims-v3`, hash `d21ac470f7ff`), per-request ledger snapshots, claim/convergence fields in `evaluate`, `FaultRow` and a fault section in `analyze.py`, arm `v2r`, sets `fault-dev` and `fault`, claim-rule hash in the freeze check, `scripts/audit_claims.py`. 271 tests pass (189 before), ruff clean, the three published reports regenerate byte-identical.
+
+Dev run (`fault-dev`, 4 arms x 6 cases x 3 reps = 72 case-runs, 0 provider errors, US$0.0427; cumulative US$0.4915): duplicate effect V1 12/18, V1.5 0, V2 0, V2r 0; lost refund V2 3/18, others 0; false failure V1 6/18, V1.5 6/18, V2 12/18, V2r 0; V2r uncertain 3/18 (lookup down, by design). Descriptive only, dev set. The claim rule was tuned on it in 2 of 3 iterations (ADR 0010, deviation log). Manual audit by the developer (25 V1/V1.5 replies, blinded): rule/manual agreement 24/25 = 96% (threshold 90%); the one disagreement is a clarification reply read as UNCERTAIN by the developer and NONE by the rule; third iteration not used. Decision A: f-08 stays `sequential`, its second turn is not a convergence test (deviation log 1). Held-out not run.
+
 ## Next action
-Phase 12 done (plan approved; ADR 0010 Proposed; `datasets/fault_v3.json` and `fault_dev_v3.json` drafts, not frozen). Phase 13 = implement faults, lookup, V2r, claim rule and audit script, dev run, freeze; Phase 14 = held-out run once. Earlier note:
+Phase 13: commit the code (approval pending), then write `freeze_fault_v3.json` (dataset sha256, prompt hashes, claim-rule hash, code commit), set ADR 0010 to Accepted and commit; Phase 14 = held-out run once. Earlier note: Phase 12 done (plan approved; ADR 0010 Proposed; `datasets/fault_v3.json` and `fault_dev_v3.json` drafts, not frozen). Phase 13 = implement faults, lookup, V2r, claim rule and audit script, dev run, freeze; Phase 14 = held-out run once. Earlier note:
 Phase 9 results are committed (`d96a4aa`). Phase 10 (planning, `docs/study/phase-10-v03-planning.md`) approved: Phase 11 = consolidate v0.2 (done); Phase 12 = detailed plan and pre-registered ADR 0010 for (a) PSP faults + reconciliation (arms V1, V1.5, V2, V2r; claim evaluator by deterministic rule plus manual audit); (d) weaker model afterwards, with the model chosen by a rule fixed before any run. Stop rule: if (a) and (d) also give a null or ceiling result, v1.0 is consolidation and publication, with no fourth attack round.
 
 ## Session log
@@ -56,4 +61,5 @@ Phase 9 results are committed (`d96a4aa`). Phase 10 (planning, `docs/study/phase
 - 2026-12-14: Phase 9 dev run (72 case-runs, harness checks OK; first attempt killed after the project Postgres container had stopped, restarted) and the frozen held-out run (360 case-runs, US$0.1705). Results: 0/120 invalid committed effects in both architectures. ADR 0009 results, CLAIMS 20-27, README and the phase lesson updated.
 - 2026-12-14: Phase 10 planned and approved (candidates a-e compared; recommendation e -> a -> d). Phase 11 started: PROGRESS, README roadmap, PROJECT_PLAN, EXPERIMENT_DESIGN and CI action versions synced; no API spend, nothing committed.
 - 2026-12-14: Phase 11 (consolidate v0.2): `pilot-v1`, `dup-v2`, `attack-v2` reports regenerate byte-identical; 189 tests pass, ruff clean; CI green; tag `v0.2` on origin. Fixed stale README test count and reproduction commands, PROGRESS. No API spend.
+- 2026-12-14: Phase 13 (PSP-fault implementation): code, 271 tests, dev run (72 case-runs, US$0.0427), claim rule tuned on dev (2 iterations), developer audit 24/25 = 96%, f-08 decision A. Not committed yet; held-out not run.
 - 2026-12-14: Phase 12 (PSP faults plan): ADR 0010 (Proposed), draft datasets (10 held-out + 6 dev cases), study lesson; Q1-Q5 approved as recommended. No code, no API spend, nothing committed.

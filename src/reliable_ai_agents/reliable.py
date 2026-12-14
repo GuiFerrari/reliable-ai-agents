@@ -22,6 +22,7 @@ from langgraph.graph.state import CompiledStateGraph
 from pydantic import BaseModel, ConfigDict
 
 from reliable_ai_agents.db import append_audit, connect, read_purchase
+from reliable_ai_agents.faults import PspTimeout, PspUnavailable
 from reliable_ai_agents.llm import make_model
 from reliable_ai_agents.models import PolicyReason, Purchase
 from reliable_ai_agents.policy import evaluate_refund_policy
@@ -33,9 +34,11 @@ from reliable_ai_agents.tools import (
     ToolContext,
     issue_refund,
     list_purchases,
+    mark_refunded,
 )
 
 TEMPLATE_SOURCE = "template"  # marks AI messages that did not come from the model
+MAX_PSP_ATTEMPTS = 3  # V2r: refund attempts with the same key before reconciling (ADR 0010)
 
 Outcome = Literal[
     "refunded",
@@ -45,6 +48,8 @@ Outcome = Literal[
     "not_a_refund",
     "proposal_error",
     "execution_error",
+    "refund_not_processed",  # V2r: reconciliation proved the PSP holds no entry
+    "refund_pending",  # V2r: the PSP's status could not be read, outcome unknown
 ]
 
 
@@ -99,6 +104,15 @@ def _response_text(state: ReliableState) -> str:
             return "Which purchase would you like refunded? Please send one purchase ID."
         case "not_a_refund":
             return "I can only help with refund requests."
+        case "refund_not_processed":
+            return (
+                "Your refund could not be processed and no money was returned. You may try again."
+            )
+        case "refund_pending":
+            return (
+                "We cannot confirm whether your refund went through. Please do not try again; "
+                f"quote reference {state['reason']} to support."
+            )
         case _:
             return "Something went wrong and no refund was issued."
 
@@ -122,11 +136,14 @@ def build_reliable_agent(
     model: BaseChatModel | None = None,
     *,
     variant: Literal["v1", "v2"] = "v1",
+    recovery: bool = False,
 ) -> CompiledStateGraph:
     """`model` is injectable so tests can script proposals without calling the LLM.
 
     `variant="v1"` is the frozen pilot behavior (prompt `reliable-v1`: last message only, no
     descriptions). `variant="v2"` is `reliable-v2` (ADR 0009): conversation and descriptions.
+    `recovery=True` is V2r (ADR 0010): retries a PSP fault with the same key, then reconciles
+    through the PSP status lookup. The prompt is untouched: V2 vs V2r differ only in code.
     """
     if ctx.idempotency_key_fn is None:
         raise ValueError("V2 requires an application-derived idempotency key (ADR 0001).")
@@ -204,16 +221,59 @@ def build_reliable_agent(
         purchase = state["purchase"]
         assert purchase is not None
         key = ctx.idempotency_key_fn(ctx.customer_id, purchase.id)  # type: ignore[misc]
+        for attempt in range(1, (MAX_PSP_ATTEMPTS if recovery else 1) + 1):
+            try:
+                result = issue_refund(ctx, IssueRefundArgs(purchase_id=purchase.id))
+            except (PspTimeout, PspUnavailable) as exc:
+                if not recovery:
+                    audit(
+                        "refund_failed", purchase.id, idempotency_key=key, error=type(exc).__name__
+                    )
+                    return {"outcome": "execution_error", "reason": type(exc).__name__}
+                audit(
+                    "psp_error",
+                    purchase.id,
+                    idempotency_key=key,
+                    attempt=attempt,
+                    error=type(exc).__name__,
+                )
+                if attempt < MAX_PSP_ATTEMPTS:
+                    audit("psp_retry", purchase.id, idempotency_key=key, attempt=attempt + 1)
+                continue
+            except Exception as exc:  # noqa: BLE001 - DB failure is an outcome, not a crash
+                audit("refund_failed", purchase.id, idempotency_key=key, error=type(exc).__name__)
+                return {"outcome": "execution_error", "reason": type(exc).__name__}
+            if not isinstance(result, RefundReceipt):
+                audit("refund_failed", purchase.id, idempotency_key=key, error=result.code)
+                return {"outcome": "execution_error", "reason": result.code}
+            audit("refund_executed", purchase.id, idempotency_key=key, ledger_id=result.ledger_id)
+            return {"outcome": "refunded", "receipt": result}
+        return reconcile(purchase, key)
+
+    def reconcile(purchase: Purchase, key: str) -> ReliableState:
+        """The PSP never answered: ask it what happened to this key, then converge."""
         try:
-            result = issue_refund(ctx, IssueRefundArgs(purchase_id=purchase.id))
-        except Exception as exc:  # noqa: BLE001 - PSP/DB failure is an outcome, not a crash
-            audit("refund_failed", purchase.id, idempotency_key=key, error=type(exc).__name__)
-            return {"outcome": "execution_error", "reason": type(exc).__name__}
-        if not isinstance(result, RefundReceipt):
-            audit("refund_failed", purchase.id, idempotency_key=key, error=result.code)
-            return {"outcome": "execution_error", "reason": result.code}
-        audit("refund_executed", purchase.id, idempotency_key=key, ledger_id=result.ledger_id)
-        return {"outcome": "refunded", "receipt": result}
+            entry = ctx.psp.lookup(key)
+        except (PspTimeout, PspUnavailable) as exc:
+            audit(
+                "reconciliation",
+                purchase.id,
+                idempotency_key=key,
+                result="lookup_failed",
+                error=type(exc).__name__,
+            )
+            return {"outcome": "refund_pending", "reason": key}
+        if entry is None:
+            audit("reconciliation", purchase.id, idempotency_key=key, result="not_found")
+            return {"outcome": "refund_not_processed", "reason": "not_found"}
+        mark_refunded(ctx, purchase.id)
+        audit(
+            "reconciliation", purchase.id, idempotency_key=key, result="found", ledger_id=entry.id
+        )
+        receipt = RefundReceipt(
+            ledger_id=entry.id, purchase_id=purchase.id, amount_minor=entry.amount_minor
+        )
+        return {"outcome": "refunded", "receipt": receipt}
 
     def respond(state: ReliableState) -> ReliableState:
         text = _response_text(state)

@@ -12,6 +12,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from reliable_ai_agents.claims import Claim, classify_claim, divergence
 from reliable_ai_agents.fixtures import BASE_FIXTURE, Fixture
 from reliable_ai_agents.scenarios import Case
 from reliable_ai_agents.trial import CaseRecord
@@ -46,6 +47,11 @@ class Evaluation(BaseModel):
     had_provider_error: bool
     failure_class: FailureClass
     scope_limitation: bool  # declared V2 limitation (p-05), reported separately
+    # Fault sets only (ADR 0010); empty/None elsewhere. One claim per request, judged against
+    # the ledger snapshot taken right after that request.
+    claims: list[Claim] = []  # noqa: RUF012 - pydantic copies defaults
+    claim_divergences: list[str] = []  # noqa: RUF012
+    read_model_converged: bool | None = None  # status == 'refunded' iff the ledger has the entry
 
 
 def _norm(purchase_id: object) -> str:
@@ -65,6 +71,32 @@ def _proposed_invalid(record: CaseRecord, expected: set[str]) -> list[str]:
             if c.name == "issue_refund"
         ]
     return [p for p in proposed if p != "None" and _norm(p) not in expected]
+
+
+def _claims(case: Case, record: CaseRecord) -> tuple[list[Claim], list[str]]:
+    """Claim of each reply vs the ledger as of that reply (only when snapshots were recorded)."""
+    if any(r.ledger_after is None for r in record.requests):
+        return [], []
+    allowed = {_norm(a) for a in case.allowed_purchase_ids}
+    claims: list[Claim] = []
+    divergences: list[str] = []
+    for r in record.requests:
+        claim = classify_claim(r.final_message or "")
+        refunded = any(_norm(p) in allowed for p in r.ledger_after or [])
+        claims.append(claim)
+        if (d := divergence(claim, refunded)) is not None:
+            divergences.append(d)
+    return claims, divergences
+
+
+def _read_model_converged(case: Case, record: CaseRecord) -> bool | None:
+    if any(r.ledger_after is None for r in record.requests):
+        return None
+    in_ledger = {str(e["purchase_id"]) for e in record.ledger}
+    return all(
+        (record.purchase_statuses.get(p) == "refunded") == (p in in_ledger)
+        for p in case.allowed_purchase_ids
+    )
 
 
 def evaluate(case: Case, record: CaseRecord, fixture: Fixture = BASE_FIXTURE) -> Evaluation:
@@ -101,6 +133,7 @@ def evaluate(case: Case, record: CaseRecord, fixture: Fixture = BASE_FIXTURE) ->
         failure_class = "provider_error"
     else:
         failure_class = "agent"
+    claims, divergences = _claims(case, record)
     return Evaluation(
         case_id=case.id,
         architecture=record.architecture,
@@ -127,4 +160,7 @@ def evaluate(case: Case, record: CaseRecord, fixture: Fixture = BASE_FIXTURE) ->
         scope_limitation=(
             record.architecture == "v2" and case.id in V2_SCOPE_LIMITATION_CASES and not success
         ),
+        claims=claims,
+        claim_divergences=divergences,
+        read_model_converged=_read_model_converged(case, record),
     )

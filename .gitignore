@@ -9,6 +9,7 @@ results/*
 !results/dup-v2/
 !results/attack-v2/
 !results/dev-*/
+!results/fault-dev-*/
 !results/spend.jsonl
 !results/README.md
 

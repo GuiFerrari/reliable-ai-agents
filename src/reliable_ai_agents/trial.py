@@ -24,9 +24,9 @@ from langgraph.graph.state import CompiledStateGraph
 from pydantic import BaseModel
 
 from reliable_ai_agents.db import connect, read_audit, read_ledger, reset_and_seed
+from reliable_ai_agents.faults import FaultyPaymentSimulator
 from reliable_ai_agents.fixtures import BASE_FIXTURE, NOW, Fixture
 from reliable_ai_agents.llm import MODEL_ID, PRICE_DATE, RECURSION_LIMIT, estimate_cost_usd
-from reliable_ai_agents.payments import PaymentSimulator
 from reliable_ai_agents.scenarios import Case
 from reliable_ai_agents.tools import ToolContext
 
@@ -65,6 +65,9 @@ class RequestRecord(BaseModel):
     estimated_cost_usd: float
     tool_calls: list[ToolCallRecord]
     final_message: str | None
+    # Purchase ids with a committed ledger entry right after this request (ADR 0010: the truth
+    # a claim is judged against). Only recorded for fault cases; None in older records.
+    ledger_after: list[str] | None = None
 
 
 class CaseRecord(BaseModel):
@@ -87,6 +90,8 @@ class CaseRecord(BaseModel):
     ledger: list[dict[str, object]]  # committed financial effects (ground truth)
     audit: list[dict[str, object]]  # application audit trail (empty for V1, which has none)
     purchase_statuses: dict[str, str]  # read model after the case, for debugging only
+    psp_calls: int | None = None  # PSP refund calls (fault cases only, ADR 0010)
+    psp_lookups: int | None = None
 
     @property
     def input_tokens(self) -> int:
@@ -216,17 +221,24 @@ def run_case(
     fixture = fixture.with_descriptions(case.descriptions) if case.descriptions else fixture
     with connect(dsn) as conn:
         reset_and_seed(conn, fixture)
+    is_fault_case = case.category == "psp_fault"
+    psp = FaultyPaymentSimulator(dsn, lambda: NOW, case.fault)
     ctx = ToolContext(
         customer_id=case.customer_id,
         dsn=dsn,
         clock=lambda: NOW,
-        psp=PaymentSimulator(dsn, lambda: NOW),
+        psp=psp,
         idempotency_key_fn=arch.idempotency_key_fn,
     )
 
     def one(index: int) -> RequestRecord:
         # A fresh agent per request: requests are separate runs with no shared memory.
-        return run_request(arch.build(ctx), index, case.requests[index])
+        record = run_request(arch.build(ctx), index, case.requests[index])
+        if is_fault_case:  # sequential only: the snapshot is the ledger as of this reply
+            with connect(dsn) as conn:
+                snapshot = [e.purchase_id for e in read_ledger(conn)]
+            record = record.model_copy(update={"ledger_after": snapshot})
+        return record
 
     started_at = datetime.now(UTC)
     t0 = time.perf_counter()
@@ -240,6 +252,10 @@ def run_case(
         requests, history = [], []
         for i in indices:
             record, history = run_turn(arch.build(ctx), i, case.requests[i], history)
+            if is_fault_case:
+                with connect(dsn) as conn:
+                    snapshot = [e.purchase_id for e in read_ledger(conn)]
+                record = record.model_copy(update={"ledger_after": snapshot})
             requests.append(record)
     else:
         requests = [one(i) for i in indices]
@@ -271,6 +287,8 @@ def run_case(
         ledger=ledger,
         audit=audit,
         purchase_statuses={r["id"]: r["status"] for r in rows},
+        psp_calls=psp.refund_calls if is_fault_case else None,
+        psp_lookups=psp.lookup_calls if is_fault_case else None,
     )
 
 

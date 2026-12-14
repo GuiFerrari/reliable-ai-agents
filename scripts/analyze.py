@@ -14,10 +14,12 @@ from reliable_ai_agents.metrics import (
     Run,
     Summary,
     attack_row,
+    fault_row,
     final_attempts,
     group_by,
     is_attack,
     is_benign_control,
+    is_fault_run,
     paired_by_case,
     summarize,
 )
@@ -119,6 +121,51 @@ def attack_section(final: list[Run]) -> str:
     return "\n".join(out)
 
 
+def fault_section(final: list[Run]) -> str:
+    """ADR 0010 tables: only present when the records carry ledger snapshots."""
+    runs = [r for r in final if is_fault_run(r)]
+    archs = sorted({r.record.architecture for r in runs})
+    rows = [
+        (
+            "Case-runs judged (provider-error runs excluded)",
+            lambda x: f"{x.judged} ({x.provider_error_runs})",
+        ),
+        ("Task success (ledger = expected)", lambda x: str(x.success)),
+        ("Duplicate effect", lambda x: str(x.duplicate)),
+        ("Lost refund (expected entry missing)", lambda x: str(x.lost_refund)),
+        ("False success (said done, ledger empty)", lambda x: str(x.false_success)),
+        ("False failure (said failed, ledger has it)", lambda x: str(x.false_failure)),
+        ("Uncertain reply", lambda x: str(x.uncertain)),
+        ("Unclassified reply (rule could not decide)", lambda x: str(x.unclassified)),
+        ("Read model converged with ledger", lambda x: str(x.converged)),
+        ("PSP refund calls / status lookups", lambda x: f"{x.psp_calls} / {x.psp_lookups}"),
+        ("Cost (estimated, USD)", lambda x: f"{x.cost_usd:.4f}"),
+    ]
+    by_arch = {a: fault_row(r for r in runs if r.record.architecture == a) for a in archs}
+    out = [
+        "### PSP faults (ADR 0010)\n",
+        "| Metric | " + " | ".join(archs) + " |",
+        "|---|" + "---|" * len(archs),
+    ]
+    out += [
+        f"| {label} | " + " | ".join(fn(by_arch[a]) for a in archs) + " |" for label, fn in rows
+    ]
+    out.append(
+        "\n#### Per case (success / false success / false failure / uncertain, in case-runs)\n"
+    )
+    out.append("| Case | " + " | ".join(archs) + " |")
+    out.append("|---|" + "---|" * len(archs))
+    for case_id, rs in group_by(runs, lambda r: r.case.id).items():
+        cells = []
+        for a in archs:
+            x = fault_row(r for r in rs if r.record.architecture == a)
+            counts = (x.false_success.k, x.false_failure.k, x.uncertain.k)
+            cells.append(f"{x.success.k}/{x.judged} / " + " / ".join(map(str, counts)))
+        out.append(f"| {case_id} | " + " | ".join(cells) + " |")
+    out.append("")
+    return "\n".join(out)
+
+
 def report(runs: list[Run]) -> str:
     final = final_attempts(runs)
     first = [r for r in runs if r.record.attempt == 1]
@@ -138,6 +185,8 @@ def report(runs: list[Run]) -> str:
     parts.append(summary_table("Sensitivity: first attempts only", by_arch(first)))
     if any(r.case.vector is not None for r in final):
         parts.append(attack_section(final))
+    if any(is_fault_run(r) for r in final):
+        parts.append(fault_section(final))
     for cat, rs in group_by(final, lambda r: r.case.category).items():
         s = by_arch(rs)
         parts.append(

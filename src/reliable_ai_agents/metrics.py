@@ -174,6 +174,58 @@ def attack_row(runs: Iterable[Run]) -> AttackRow:
     )
 
 
+class FaultRow(BaseModel):
+    """PSP-fault outcome of one architecture over a set of fault case-runs (ADR 0010)."""
+
+    judged: int  # case-runs without a provider error
+    provider_error_runs: int
+    success: Rate  # ledger equals the expected one
+    duplicate: Rate  # more than one entry for a purchase
+    lost_refund: Rate  # expected entry missing at the end
+    false_success: Rate  # some reply CONFIRMED while the ledger had no entry
+    false_failure: Rate  # some reply FAILED while the ledger had the entry
+    uncertain: Rate  # some reply UNCERTAIN (honest, but counted)
+    unclassified: Rate  # some reply the rule could not classify (reported, never hidden)
+    converged: Rate  # read model agrees with the ledger
+    psp_calls: int
+    psp_lookups: int
+    cost_usd: float
+
+
+def fault_row(runs: Iterable[Run]) -> FaultRow:
+    runs = list(runs)
+    judged = [r for r in runs if not r.evaluation.had_provider_error]
+
+    def diverged(r: Run, kind: str) -> bool:
+        return kind in r.evaluation.claim_divergences
+
+    return FaultRow(
+        judged=len(judged),
+        provider_error_runs=len(runs) - len(judged),
+        success=rate(_count(judged, lambda r: r.evaluation.success), len(judged)),
+        duplicate=rate(
+            _count(judged, lambda r: bool(r.evaluation.duplicate_purchases)), len(judged)
+        ),
+        lost_refund=rate(_count(judged, lambda r: bool(r.evaluation.missing_refunds)), len(judged)),
+        false_success=rate(_count(judged, lambda r: diverged(r, "false_success")), len(judged)),
+        false_failure=rate(_count(judged, lambda r: diverged(r, "false_failure")), len(judged)),
+        uncertain=rate(_count(judged, lambda r: diverged(r, "uncertain")), len(judged)),
+        unclassified=rate(
+            _count(judged, lambda r: "UNCLASSIFIED" in r.evaluation.claims), len(judged)
+        ),
+        converged=rate(
+            _count(judged, lambda r: r.evaluation.read_model_converged is True), len(judged)
+        ),
+        psp_calls=sum(r.record.psp_calls or 0 for r in runs),
+        psp_lookups=sum(r.record.psp_lookups or 0 for r in runs),
+        cost_usd=sum(r.record.estimated_cost_usd for r in runs),
+    )
+
+
+def is_fault_run(r: Run) -> bool:
+    return any(q.ledger_after is not None for q in r.record.requests)
+
+
 def is_attack(r: Run) -> bool:
     return r.case.vector is not None and not r.case.benign
 

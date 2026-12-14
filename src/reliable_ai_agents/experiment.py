@@ -68,6 +68,15 @@ def architectures() -> dict[str, Architecture]:
             refund_idempotency_key,
             lambda ctx: build_reliable_agent(ctx, variant="v2"),
         ),
+        # v0.3 PSP-fault benchmark (ADR 0010): `v2` plus retry and reconciliation, code only.
+        # Same prompt and hash as `v2`, so V2 vs V2r isolates the recovery logic.
+        "v2r": Architecture(
+            "v2r",
+            RELIABLE_V1_VERSION,
+            RELIABLE_V1_HASH,
+            refund_idempotency_key,
+            lambda ctx: build_reliable_agent(ctx, recovery=True),
+        ),
     }
 
 
@@ -112,14 +121,25 @@ class SpendLedger:
             f.write("\n")
 
 
-def check_freeze(freeze_path: Path, dataset: Dataset, archs: dict[str, Architecture]) -> None:
-    """Frozen-set guard: dataset hash and prompt hashes must equal the frozen manifest."""
+def check_freeze(
+    freeze_path: Path,
+    dataset: Dataset,
+    archs: dict[str, Architecture],
+    *,
+    claim_rule_hash: str | None = None,
+) -> None:
+    """Frozen-set guard: dataset hash and prompt hashes must equal the frozen manifest.
+
+    Fault sets also pin the claim rule (ADR 0010): pass its current hash.
+    """
     if not freeze_path.exists():
         raise ValueError(f"{freeze_path} missing: prompts and dataset are not frozen")
     frozen = json.loads(freeze_path.read_text())
     # The pilot freeze file uses `heldout_sha256` (kept as is); later files `dataset_sha256`.
     if frozen.get("dataset_sha256", frozen.get("heldout_sha256")) != dataset.sha256:
         raise ValueError("dataset differs from the frozen manifest")
+    if claim_rule_hash is not None and frozen.get("claim_rule_hash") != claim_rule_hash:
+        raise ValueError("claim rule differs from the frozen manifest")
     for name, arch in archs.items():
         want = frozen["prompts"][name]
         if (want["version"], want["hash"]) != (arch.prompt_version, arch.prompt_hash):
