@@ -109,6 +109,17 @@ These are planned learning topics, not claims of completed study.
 | Blinded audit | Reviewer that does not see which service produced the log | `scripts/audit_claims.py`, 24/25 |
 | Plan assumption broken by the code | Spec says "converges on turn 2" but sessions have no memory | ADR 0010, deviation log 1 |
 
+## Phase 15 notes (V1.5r, separating lookup from code)
+| Concept | Backend analogy | Evidence |
+|---|---|---|
+| Ablation to split a confound | Feature flag per change instead of two changes in one deploy | V1.5 vs V1.5r vs V2r |
+| Declaring a post-hoc run as exploratory | Labeling a query as ad hoc, not a dashboard KPI | ADR 0011 decision 3 |
+| Concurrent control arm | Canary against baseline in the same window | `v15` re-run, reproduced 5/5 false failures |
+| Tool restricted to the caller, key derived in code | Server-side tenant scoping, client never sends the tenant | `get_refund_status` |
+| Read-only check leaves state stale | Reading the status without writing the cache | read model 20/40 |
+| Metric weak where it matters | Alert that misfires on the exact incident type | 4 unclassified replies |
+| Stop rule declared before the result | Exit criteria in a spike | ADR 0011 decision 4 |
+
 ## Phase 14 notes (PSP faults held-out)
 | Concept | Backend analogy | Evidence |
 |---|---|---|

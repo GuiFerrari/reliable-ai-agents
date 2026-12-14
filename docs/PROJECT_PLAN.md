@@ -27,7 +27,7 @@ The MVP measures safety and integrity controls, not fault tolerance (timeouts, r
 Working estimate: 40-60 hours (original 18-27 judged optimistic). API budget: hard cap US$10, alert US$5 (ADR 0002). Model: Claude Haiku 5.5, pending Phase 1 verification.
 
 ## Later releases
-v0.2 (done): V1.5 ablation (ADR 0008) and hard attacks (ADR 0009). v0.3 (planned, Phase 10 in `docs/study/phase-10-v03-planning.md`): ambiguous PSP timeout, retry and reconciliation with deterministic fault plans (Phase 12 = detailed plan and ADR 0010, done as Proposed; Phase 13 implementation and dev run done, freeze done; Phase 14 run: done, ADR 0010 Results), then a weaker model to test the ceiling. Stop rule: if both give a null or ceiling result, consolidate and publish, with no fourth attack round. Not planned now: human approval, checkpoints, LangSmith. v1.0: RAG, model comparisons, demo.
+v0.2 (done): V1.5 ablation (ADR 0008) and hard attacks (ADR 0009). v0.3 (planned, Phase 10 in `docs/study/phase-10-v03-planning.md`): ambiguous PSP timeout, retry and reconciliation with deterministic fault plans (Phase 12 = detailed plan and ADR 0010, done as Proposed; Phase 13 implementation and dev run done, freeze done; Phase 14 run: done, ADR 0010 Results), then (Phase 15, ADR 0011, done) a V1.5r arm to split lookup from code; the second model was dropped by the stop rule, then a weaker model to test the ceiling. Stop rule: if both give a null or ceiling result, consolidate and publish, with no fourth attack round. Not planned now: human approval, checkpoints, LangSmith. v1.0: RAG, model comparisons, demo.
 
 ## LinkedIn commitment
 Three posts: the experiment; idempotency in agents; what controls cost and do not solve. Other ideas stay in the idea bank.

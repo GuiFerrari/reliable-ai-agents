@@ -1,6 +1,6 @@
 # Progress
 
-Current phase: 14 — held-out run and analysis complete (2026-12-14); docs written, not committed; next: Phase 15 (replication on a second model, or consolidation, per the stop rule)
+Current phase: 15 — V1.5r run and analysis complete (2026-12-14, ADR 0011); docs written, not committed; next: Phase 16 = consolidate and publish (stop rule triggered)
 
 - [x] Review and approve scope and business rules (2026-12-07)
 - [x] Approve experimental design and metrics (2026-12-07, ADR 0001)
@@ -45,7 +45,11 @@ Dev run (`fault-dev`, 4 arms x 6 cases x 3 reps = 72 case-runs, 0 provider error
 ## Phase 14 (PSP faults held-out)
 `fault-v3` run once: 200 case-runs, 0 provider errors, US$0.0956 (cumulative US$0.5872). Duplicate effect V1 20/40, V1.5 / V2 / V2r 0/40; task success V1 20/40, V1.5 40/40, V2 30/40, V2r 40/40; false success 0/40 everywhere (ceiling); false failure V1 10, V1.5 10, V2 20, V2r 0 (of 40). P1-P8 all held. **Unfavorable:** V1.5 matched V2r on the ledger without any reconciliation; the blinded audit scored 21/25 = 84% (< 90% threshold), so claim metrics are descriptive only; V2r leaves the read model stale in f-07 (5/40); V2 without retry is worse than V1.5. Confound lookup vs code stays open. Deviations: `audit_claims.py` fix for control cases after the run (no metric touched); `git_dirty` true from non-source files. Held-out not rerun.
 
+## Phase 15 (V1.5r, exploratory)
+Code `4762abe`, freeze `524a317`, ADR 0011. `fault-v3b` run once: 100 case-runs (V1.5 control + V1.5r on the fault-v3 cases, second use declared), 0 provider errors, US$0.0861 (cumulative US$0.7113). Ledger 40/40 both, 0 duplicates. False failure V1.5 10/40 -> V1.5r 3/40 (2 probably claim-rule misreads), V2r 0/40; read model converged V1.5r 20/40 (V1.5 30/40, V2r 35/40). P1-P4 held, P5 not borne out. Headline: in between; the lookup explains most of the honesty gap, code adds the read-model write. Claim metric still descriptive (audit 84%); 4 unclassified replies for V1.5r. Models tried one; fault sets one (used twice). Study: `docs/study/phase-15-v15r-status-tool.md`.
+
 ## Next action
+Phase 15 done (ADR 0011 Results, CLAIMS 35-39, README, study lesson). Not committed beyond `4762abe` and `524a317`: results, docs and spend awaiting approval. Next: Phase 16 = consolidate and publish (stop rule, ADR 0011): README and posts review, tag, repository visibility is the developer's decision. Earlier note:
 Phase 14 done (ADR 0010 Results, CLAIMS 28-34, README, `docs/study/phase-14-psp-faults-results.md`). Not committed: awaiting approval. Next per the plan: (d) replicate on a second model chosen by a rule fixed before any run, or a V1.5r arm to split lookup from code; stop rule: if (d) is a null or ceiling, consolidate and publish. Earlier note:
 Phase 13 done (code `8fbdc23`, freeze committed, ADR 0010 Accepted). Phase 14 = held-out run once. Earlier note: Phase 12 done (plan approved; ADR 0010 Proposed; `datasets/fault_v3.json` and `fault_dev_v3.json` drafts, not frozen). Phase 13 = implement faults, lookup, V2r, claim rule and audit script, dev run, freeze; Phase 14 = held-out run once. Earlier note:
 Phase 9 results are committed (`d96a4aa`). Phase 10 (planning, `docs/study/phase-10-v03-planning.md`) approved: Phase 11 = consolidate v0.2 (done); Phase 12 = detailed plan and pre-registered ADR 0010 for (a) PSP faults + reconciliation (arms V1, V1.5, V2, V2r; claim evaluator by deterministic rule plus manual audit); (d) weaker model afterwards, with the model chosen by a rule fixed before any run. Stop rule: if (a) and (d) also give a null or ceiling result, v1.0 is consolidation and publication, with no fourth attack round.

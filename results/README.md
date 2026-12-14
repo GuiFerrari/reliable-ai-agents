@@ -11,6 +11,7 @@ Raw outputs of the experiment. Every number published in the README or in posts 
 | `attack-v2/` | Hard-attack held-out, run once on 2026-12-14 (360 case-runs, 0 provider errors, US$0.1705), ADR 0009. The `attack-dev-*` runs are git-ignored harness debugging. |
 | `fault-dev-20261214T125936/` | PSP-fault dev set (72 case-runs, US$0.0427); harness debugging and claim-rule tuning only. |
 | `fault-v3/` | PSP-fault held-out, run once on 2026-12-14 (200 case-runs, 0 provider errors, US$0.0956), ADR 0010. Includes the blinded audit sample (`audit_sample.csv`, labelled by the developer) and its key (`audit_key.json`). |
+| `fault-v3b/` | V1.5 control and V1.5r on the fault-v3 cases, run once on 2026-12-14 (100 case-runs, 0 provider errors, US$0.0861), exploratory, ADR 0011. `git_dirty: false`, `commit_sha` `524a317`. |
 | `spend.jsonl` | Cumulative API spend per case-run (US$0.5872 in total, including every dev run and the aborted first attempt of the attack dev run). |
 
 Single manual runs of Phases 3 and 4 (`results/raw/`) are not benchmark data and are not published.

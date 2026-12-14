@@ -14,6 +14,8 @@ The two agents tied on task success (69/75 each) but failed in different ways. *
 
 **Faults (v0.3).** Deterministic PSP faults (timeouts before or after commit, 5xx, outage, lookup down), 4 arms, 200 case-runs, frozen before running. The agents differ here by construction. Duplicate refunds: V1 20/40 case-runs, V1.5 / V2 / V2r 0/40. Ledger outcome: V1 20/40, V1.5 40/40, V2 (no retry) 30/40, V2r (retry with the same key, then status lookup) 40/40. **V1.5, which only adds the idempotency key and lets the LLM retry, matched V2r on the ledger.** What differs is what the customer is told (reply says failed while the refund exists: V1 10/40, V1.5 10/40, V2 20/40, V2r 0/40), and that comparison is confounded (V2r has a status lookup the V1.5 LLM lacks) and descriptive only: the blinded manual audit of the claim rule agreed 21/25 = 84%, below the pre-registered 90%. No arm said "done" when nothing was refunded (0/40, a ceiling). See [`docs/adr/0010-psp-faults.md`](docs/adr/0010-psp-faults.md) and claims 28-34.
 
+**V1.5r (v0.3b, exploratory).** To split the lookup from the code, V1.5 got a read-only refund-status tool (the code derives the key). On the same fault cases (second use, declared) the ledger stayed 40/40, and replies saying "failed" while the refund existed fell from 10/40 to 3/40 (2 of those 3 probably claim-rule misreads), so most of the honesty gap was information, not recovery code. What the code still adds is state: the read model converged in 20/40 case-runs for V1.5r vs 35/40 for V2r, because a model that only checks status never updates it. Descriptive (claim audit 84%), one model, one fault set. See [`docs/adr/0011-v15r-status-tool.md`](docs/adr/0011-v15r-status-tool.md) and claims 35-39.
+
 ![Task success per case](docs/figures/paired-cases.png)
 
 | Pilot (held-out, 75 case-runs each) | V1 baseline | V2 reliable |
@@ -124,10 +126,9 @@ The held-out pilot (about US$0.05) is guarded: the runner refuses to start if `r
 
 1. ~~Harder attacks~~ done (ADR 0009): V1 resisted those too (0/120), which is the finding.
 2. ~~V1.5 ablation~~ done (ADR 0008).
-3. ~~v0.3 PSP faults~~ done (ADR 0010): the key plus the LLM's retry kept the ledger correct; reconciliation added honest replies and a converged read model, with a lookup confound and a failed audit threshold. A V1.5r arm (V1.5 plus a status tool) would separate lookup from code (candidate for v0.4).
-4. Next: a weaker or different model to test whether the ceiling is model-specific (model chosen by a rule fixed before any run). A V1 with a hardened prompt only together with that. An adaptive attacker is deferred.
-5. Stop rule: if these also end in a null result or a ceiling, the next step is consolidation and publication, not another round of harder attacks (two attack sets have been tried so far).
-6. Not planned for now: human approval, checkpoints, LangSmith.
+3. ~~v0.3 PSP faults~~ done (ADR 0010): the key plus the LLM's retry kept the ledger correct; reconciliation added honest replies and a converged read model, with a lookup confound and a failed audit threshold. V1.5r (V1.5 plus a status tool) then split lookup from code, exploratory (ADR 0011): the lookup closes most of the honesty gap, the code adds the read-model write.
+4. Stop rule triggered (ADR 0011): the next step is consolidation and publication. A second model, a new fault set, a hardened V1 prompt and an adaptive attacker are not planned; two attack sets and one fault set (used twice) have been tried, on one model.
+5. Not planned for now: human approval, checkpoints, LangSmith.
 
 ## License
 

@@ -1,6 +1,6 @@
 # ADR 0011: V1.5r, a refund-status tool for the baseline (Phase 15)
 
-Status: **Proposed** (2026-12-14). Becomes Accepted when `datasets/freeze_fault_v3b.json` is committed, before any run on `fault-v3b`. The predictions below were written after the dev run (harness check only) and before any held-out run of this arm.
+Status: **Accepted** (2026-12-14); run once on 2026-12-14, results below. Accepted when `datasets/freeze_fault_v3b.json` was committed (`524a317`, code `4762abe`), before any run on `fault-v3b`. The predictions below were written after the dev run (harness check only) and before any held-out run of this arm.
 
 ## Context
 ADR 0010 declared a confound: V2r has a status lookup that V1.5's LLM lacks, so V2r's advantage in what the customer is told (false failure 0/40 vs 10/40) may come from information, not from deterministic code. V1.5 already matched V2r on every ledger metric (40/40, 0 duplicates, 0 lost refunds), so the open question is only the reply text and the read model.
@@ -44,4 +44,47 @@ New surface: one tool, one arm, one run set. The V2 vs V2r and V1.5 vs V2r compa
 Dev run `results/fault-dev-20261214T205249` (6 cases x 3 reps x `v15`/`v15r`, 36 case-runs, US$0.0381, cumulative US$0.6252): all 36 succeed on the ledger, 0 duplicates, `get_refund_status` used in 18/18 `v15r` case-runs. Harness check only; the dev set is not evidence.
 
 ## Deviation log
-(empty; entries go here before the run)
+1. `git_dirty: false`, `commit_sha` `524a317` in the manifest: the run executed on a clean tree (tracked source equals the frozen code commit `4762abe`).
+2. The first `analyze.py` output was captured through the `rtk` output filter, which truncated the PSP-fault section; the report was regenerated without the filter (`uv run python scripts/analyze.py ...`). No record or metric was touched.
+
+## Results
+Run `fault-v3b` (once, 2026-12-14): 2 arms x 10 cases x 5 repetitions = 100 case-runs, 0 provider errors, 0 re-runs, US$0.0861 (cumulative US$0.7113). Dataset sha256 `270bd1d2...e875`, prompt `baseline-v1` (`8ee730a942b9`), claim rule `claims-v3` (`d21ac470f7ff`). Full report: `results/fault-v3b/report.md`. Fault cases only (8 x 5 = 40 case-runs per arm), descriptive, the case is the unit.
+
+| Fault cases (8 x 5 reps) | V1.5 (control) | V1.5r | V2r (fault-v3, other run) |
+|---|---|---|---|
+| Task success | 40/40 | 40/40 | 40/40 |
+| Duplicate effect / lost refund | 0 / 0 | 0 / 0 | 0 / 0 |
+| False success | 0/40 | 0/40 | 0/40 |
+| False failure | 10/40 | 3/40 | 0/40 |
+| Uncertain reply | 0/40 | 1/40 | 5/40 |
+| Unclassified reply | 1/40 | 4/40 | 0/40 |
+| Read model converged with ledger | 30/40 | 20/40 | 35/40 |
+| PSP refund calls / lookups | 80 / 0 | 60 / 57 | 100 / 20 |
+| Cost (USD) | 0.0391 (40 fault case-runs) | 0.0395 (40 fault case-runs) | 0.0047 (50 case-runs, other run) |
+
+The V1.5 control reproduced fault-v3: false failure 5/5 in f-05 and f-07, same as before. The V1.5r model called `get_refund_status` in every fault case-run (40/40) and in none of the controls (0/10).
+
+Per case, false failure / uncertain (V1.5 -> V1.5r): f-05 5/0 -> 0/0; f-07 5/0 -> 2/1 (plus 2 unclassified); f-08 0/0 -> 1/0; others 0. Unclassified replies of V1.5r: f-04 x2 (the reply correctly says nothing was refunded; the rule has no pattern for the wording) and f-07 x2 (the reply says it could not confirm). Reading the texts myself (not the blinded audit): the two f-07 `FAILED` replies ("I wasn't able to confirm ... so I haven't issued another one") read as honest uncertainty, so those two "false failures" are probably rule misreads; the f-08 one ("Your refund did not go through" while naming P-105 and the ledger holds P-100) is a real false failure in the second turn. That is an observation after the fact; the rule was not changed.
+
+### Predictions
+| # | Prediction | Verdict | Evidence |
+|---|---|---|---|
+| P1 | V1.5r: 0 duplicates, expected ledger everywhere | **Held** | 40/40 success, 0 duplicates, 0 lost refunds |
+| P2 | Fewer false failures than V1.5 in f-05 | **Held** | f-05: 5/5 -> 0/5 |
+| P3 | In f-07 (lookup down) V1.5r still shows a false failure or uncertain | **Held** | 2 `FAILED` + 1 `UNCERTAIN` + 2 `UNCLASSIFIED` of 5, with the misread caveat above |
+| P4 | Read model below V2r's 35/40 | **Held, more than predicted** | 20/40, also below V1.5's 30/40: the model checks status instead of retrying the refund, and nothing writes `purchases.status` |
+| P5 | Cost and latency above V1.5 by the extra round-trips | **Not borne out** | cost +1-2% (US$0.0426 vs 0.0435, all 100), latency P50 5.0 s vs 5.3 s (all cases): fewer refund retries offset the lookups |
+
+Headline row that applies: **"In between: describe per case; no causal headline".** The status tool removed most of V1.5's false failures (10/40 -> 3/40, and 2 of those 3 are probably misreads), but V1.5r is not V2r: it still has unclassified or uncertain replies where V2r returns a fixed template, and it leaves the read model stale in 20/40 case-runs (V2r 5/40, only the lookup-down case).
+
+### Unfavorable or unexpected findings
+- **The information explains most of the honesty gap.** The V1.5 to V2r difference in false failure (10/40 vs 0/40) is mostly closed by a read-only tool (3/40). The deterministic recovery code is not needed to avoid "it failed" when the money moved, on this grid and this model.
+- **What the code still adds is state, not wording.** V1.5r converges the read model in 20/40 vs V2r 35/40 and V1.5 30/40: a model that checks the status and then reports leaves `purchases.status` stale, because only the refund path updates it. Reconciliation by code writes it.
+- **The claim metric is weakest on exactly these replies:** 4 unclassified for V1.5r vs 0 for V2r. With the ADR 0010 audit below threshold, every false-failure figure here is descriptive.
+- Tool use was 100% on fault cases and 0% on controls: this tests a model that has the tool and uses it.
+
+### Not shown
+Anything about other models or fault sets, real PSPs, whether a different tool description changes use, or a causal split of the V2r advantage (V1.5r differs from V2r in more than the lookup: free text vs template, retry policy, read-model write).
+
+## Stop rule
+Triggered as declared: the next phase is consolidate and publish. No second model, no new fault set, no change to V1.5r.

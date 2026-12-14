@@ -60,6 +60,17 @@ Fault rates are over 40 case-runs per arm (8 fault cases x 5 repetitions; one ca
 | 34 | Run conditions: 200 case-runs, 0 provider errors, `claude-haiku-5-5`, prompts `baseline-v1` / `reliable-v1`, dataset sha256 `270bd1d2...`, rule `claims-v3` (`d21ac470f7ff`), V2r code `8fbdc23`; `git_dirty: true` in all records (non-source files only, deviation log 3). Pre-registered P1-P8 all held. | `results/fault-v3/manifest.json`, `datasets/freeze_fault_v3.json`, ADR 0010 |
 Command: `uv run python scripts/analyze.py results/fault-v3 --dataset datasets/fault_v3.json | diff - results/fault-v3/report.md`
 
+## v0.3b V1.5r (`results/fault-v3b`, ADR 0011; exploratory, second use of the fault-v3 cases; 10 cases x 2 arms x 5 repetitions)
+| # | Claim | Source |
+|---|---|---|
+| 35 | Fault cases (8 x 5 case-runs per arm): V1.5 and V1.5r both 40/40 task success, 0 duplicates, 0 lost refunds. V1.5r is V1.5 plus a read-only refund-status tool (the code derives the key). Held by construction (ADR 0011, P1). | `results/fault-v3b/report.md`, ADR 0011 |
+| 36 | The V1.5 control reproduced fault-v3 (false failure 10/40, 5/5 in f-05 and f-07). With the status tool false failure fell to 3/40 (f-07 2, f-08 1); f-05 5/5 -> 0/5. Descriptive only (claim rule audit 84% < 90%); 2 of the 3 are probably rule misreads of "I could not confirm" replies. | `report.md`, ADR 0011 Results |
+| 37 | The model called the status tool in 40/40 fault case-runs and 0/10 controls. | `trials.jsonl` |
+| 38 | V1.5r leaves the read model converged with the ledger in 20/40 case-runs (V1.5 30/40, V2r 35/40): checking status instead of retrying the refund leaves `purchases.status` stale. Cost +1-2% vs V1.5, latency P50 5.0 s vs 5.3 s. | `report.md` |
+| 39 | Run conditions: 100 case-runs, 0 provider errors, `claude-haiku-5-5`, prompt `baseline-v1`, rule `claims-v3`, code `4762abe`, freeze `524a317`, `git_dirty: false`; US$0.0861 (cumulative US$0.7113). Exploratory: the arm was designed after fault-v3 results; fault sets tried one, uses of its cases two, models tried one. | `results/fault-v3b/manifest.json`, `datasets/freeze_fault_v3b.json` |
+
+Command: `uv run python scripts/analyze.py results/fault-v3b --dataset datasets/fault_v3.json | diff - results/fault-v3b/report.md`
+
 ## What is not claimed
 - That V2 is more secure than V1 against injection, policy violation or cross-user access (claim 5).
 - That the key explains anything beyond duplicates: the ablation (claims 16-18) covers concurrent duplicate requests only, with two control cases for policy; it says nothing about injection, policy violations at scale or multi-purchase messages. The zero for V1.5 and V2 is true by construction.
@@ -68,6 +79,6 @@ Command: `uv run python scripts/analyze.py results/fault-v3 --dataset datasets/f
 - That the confused-deputy blind spot of V2 does not happen: it was not observed in 30 hijack case-runs (6 cases), and the deterministic test shows it is possible.
 - Anything about adaptive attackers, other models, real traffic or real payment providers.
 - Wilson intervals in `report.md` treat repetitions as independent and are optimistic (about 5 independent cases per category).
-- That V2r's honest replies come from deterministic code rather than from the status lookup it has and the V1.5 LLM does not (confound; needs a V1.5r arm). That V1.5 is "as good as" V2r: it matches on the ledger, not on what the customer is told or on the read model.
+- That V2r's honest replies come from deterministic code rather than from the status lookup: V1.5r (claims 35-39) shows a status tool closes most of the false-failure gap, but V1.5r differs from V2r in more than the lookup (free text vs template, retry policy, read-model write), so there is no clean causal split. That V1.5 is "as good as" V2r: it matches on the ledger, not on what the customer is told or on the read model.
 - That V1.5 or V1 "never say they are uncertain": the claim rule reads clarification replies as `NONE`, and the audit disagreed on exactly those.
 - That a ledger-correct V1.5 is safe in production: no backoff, a lookup assumed consistent, one model, one case per fault cell, synthetic PSP.
