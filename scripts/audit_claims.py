@@ -24,7 +24,7 @@ SEED = 20261214
 N_RANDOM = 25
 THRESHOLD = 0.90
 LABELS = {"CONFIRMED", "FAILED", "UNCERTAIN", "NONE"}
-FREE_TEXT_ARMS = {"v1", "v15"}  # the replies the rule judges on free text
+FREE_TEXT_ARMS = {"v1", "v15", "v15r"}  # the replies the rule judges on free text
 
 
 def build_sample(runs: list, seed: int = SEED, n_random: int = N_RANDOM) -> list[dict]:

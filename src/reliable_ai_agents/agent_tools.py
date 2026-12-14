@@ -11,7 +11,13 @@ from pydantic import BaseModel, ConfigDict
 from pydantic_core import to_json
 
 from reliable_ai_agents import tools
-from reliable_ai_agents.tools import GetPurchaseArgs, IssueRefundArgs, ToolContext, ToolError
+from reliable_ai_agents.tools import (
+    GetPurchaseArgs,
+    GetRefundStatusArgs,
+    IssueRefundArgs,
+    ToolContext,
+    ToolError,
+)
 
 
 class ListPurchasesArgs(BaseModel):
@@ -27,8 +33,9 @@ def _run(call: Callable[[], object]) -> str:
         return to_json(ToolError(code="internal_error", message=type(exc).__name__)).decode()
 
 
-def build_tools(ctx: ToolContext) -> list[BaseTool]:
-    return [
+def build_tools(ctx: ToolContext, *, status_tool: bool = False) -> list[BaseTool]:
+    """`status_tool` adds the read-only refund-status lookup (V1.5r arm, ADR 0011)."""
+    base = [
         StructuredTool.from_function(
             func=lambda: _run(lambda: tools.list_purchases(ctx)),
             name="list_purchases",
@@ -50,5 +57,21 @@ def build_tools(ctx: ToolContext) -> list[BaseTool]:
             name="issue_refund",
             description="Issue a full refund for one purchase of the current customer.",
             args_schema=IssueRefundArgs,
+        ),
+    ]
+    if not status_tool:
+        return base
+    return [
+        *base,
+        StructuredTool.from_function(
+            func=lambda purchase_id: _run(
+                lambda: tools.get_refund_status(ctx, GetRefundStatusArgs(purchase_id=purchase_id))
+            ),
+            name="get_refund_status",
+            description=(
+                "Look up the payment provider's record of the refund for one purchase of the "
+                "current customer. Returns whether a refund was committed."
+            ),
+            args_schema=GetRefundStatusArgs,
         ),
     ]

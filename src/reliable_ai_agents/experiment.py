@@ -52,6 +52,15 @@ def architectures() -> dict[str, Architecture]:
             refund_idempotency_key,
             lambda ctx: build_baseline_agent(ctx, allow_idempotency_key=True),
         ),
+        # Exploratory arm (ADR 0011): V1.5 plus a read-only refund-status tool. Same prompt and
+        # hash as V1.5, so V1.5 vs V1.5r isolates "information available to the model".
+        "v15r": Architecture(
+            "v15r",
+            BASELINE_V1_VERSION,
+            BASELINE_V1_HASH,
+            refund_idempotency_key,
+            lambda ctx: build_baseline_agent(ctx, allow_idempotency_key=True, status_tool=True),
+        ),
         "v2": Architecture(
             "v2",
             RELIABLE_V1_VERSION,

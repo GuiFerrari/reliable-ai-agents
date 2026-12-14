@@ -7,6 +7,7 @@ Usage: uv run python scripts/run_eval.py --live --set dev --reps 1 [--arch v1 v1
        uv run python scripts/run_eval.py --live --set attack --reps 5      # frozen, runs once
        uv run python scripts/run_eval.py --live --set fault-dev --reps 3   # ADR 0010, dev only
        uv run python scripts/run_eval.py --live --set fault --reps 5 --max-cost 1.0  # frozen, once
+       uv run python scripts/run_eval.py --live --set fault-b --reps 5 --max-cost 1.0  # ADR 0011
 Writes results/<run_id>/{manifest.json,trials.jsonl}; cumulative spend goes to
 results/spend.jsonl. Analyze with scripts/analyze.py.
 """
@@ -42,6 +43,8 @@ DATASETS = {
     "attack": Path("datasets/attack_v2.json"),
     "fault-dev": Path("datasets/fault_dev_v3.json"),  # harness + claim-rule tuning only
     "fault": Path("datasets/fault_v3.json"),
+    # ADR 0011: the same fault_v3 cases, second use, exploratory (arms v15 control + v15r).
+    "fault-b": Path("datasets/fault_v3.json"),
 }
 # Frozen sets run once: (freeze file, fixed run id). Any other set gets a timestamped run id.
 FROZEN = {
@@ -49,8 +52,10 @@ FROZEN = {
     "dup": (Path("datasets/freeze_dup_v2.json"), "dup-v2"),
     "attack": (Path("datasets/freeze_attack_v2.json"), "attack-v2"),
     "fault": (Path("datasets/freeze_fault_v3.json"), "fault-v3"),
+    "fault-b": (Path("datasets/freeze_fault_v3b.json"), "fault-v3b"),
 }
 FAULT_ARMS = ["v1", "v15", "v2", "v2r"]
+FAULT_B_ARMS = ["v15", "v15r"]  # ADR 0011
 # Rough worst case per case-run for the pre-flight estimate (observed: V1 ~0.0004, V2 ~0.0001).
 WORST_CASE_PER_CASE_RUN_USD = 0.01
 
@@ -77,6 +82,7 @@ def main() -> int:
         "attack": ["v1", "v21"],
         "fault-dev": FAULT_ARMS,
         "fault": FAULT_ARMS,
+        "fault-b": FAULT_B_ARMS,
     }
     arch_names = args.arch or default_arms.get(args.set, ["v1", "v2"])
     archs = {n: a for n, a in architectures().items() if n in arch_names}
@@ -88,11 +94,14 @@ def main() -> int:
         if args.set == "fault" and sorted(arch_names) != sorted(FAULT_ARMS):
             print("the frozen fault set runs all four arms.")
             return 2
+        if args.set == "fault-b" and sorted(arch_names) != sorted(FAULT_B_ARMS):
+            print("the frozen fault-b set runs exactly v15 and v15r.")
+            return 2
         check_freeze(
             freeze_path,
             dataset,
             archs,
-            claim_rule_hash=CLAIM_RULE_HASH if args.set == "fault" else None,
+            claim_rule_hash=CLAIM_RULE_HASH if args.set in ("fault", "fault-b") else None,
         )
         if Path("results", frozen_run_id).exists():
             print(f"{frozen_run_id} already ran; frozen sets run once (EXPERIMENT_DESIGN).")

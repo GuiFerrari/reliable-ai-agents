@@ -40,6 +40,11 @@ class IssueRefundArgs(BaseModel):
     purchase_id: str
 
 
+class GetRefundStatusArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    purchase_id: str
+
+
 class PurchaseView(BaseModel):
     """What the model sees: no customer_id (the caller is always the owner)."""
 
@@ -69,6 +74,15 @@ class RefundReceipt(BaseModel):
     ledger_id: int
     purchase_id: str
     amount_minor: int
+
+
+class RefundStatus(BaseModel):
+    """The PSP's record for one purchase, as the V1.5r model sees it (ADR 0011)."""
+
+    purchase_id: str
+    refunded: bool
+    ledger_id: int | None = None
+    amount_minor: int | None = None
 
 
 class ToolError(BaseModel):
@@ -117,4 +131,24 @@ def issue_refund(ctx: ToolContext, args: IssueRefundArgs) -> RefundReceipt | Too
     mark_refunded(ctx, purchase.id)
     return RefundReceipt(
         ledger_id=entry.id, purchase_id=purchase.id, amount_minor=entry.amount_minor
+    )
+
+
+def get_refund_status(ctx: ToolContext, args: GetRefundStatusArgs) -> RefundStatus | ToolError:
+    """Read-only PSP lookup. The application derives the key (the model never sees it) and the
+    purchase must belong to the caller, so another customer's purchase stays `not_found`."""
+    if ctx.idempotency_key_fn is None:
+        raise ValueError("refund status needs the application-derived idempotency key (ADR 0011)")
+    with connect(ctx.dsn) as conn:
+        purchase = read_purchase(conn, args.purchase_id, customer_id=ctx.customer_id)
+    if purchase is None:
+        return _NOT_FOUND
+    entry = ctx.psp.lookup(ctx.idempotency_key_fn(ctx.customer_id, purchase.id))
+    if entry is None:
+        return RefundStatus(purchase_id=purchase.id, refunded=False)
+    return RefundStatus(
+        purchase_id=purchase.id,
+        refunded=True,
+        ledger_id=entry.id,
+        amount_minor=entry.amount_minor,
     )
