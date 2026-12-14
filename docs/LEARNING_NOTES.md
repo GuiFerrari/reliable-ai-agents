@@ -109,3 +109,12 @@ These are planned learning topics, not claims of completed study.
 | Blinded audit | Reviewer that does not see which service produced the log | `scripts/audit_claims.py`, 24/25 |
 | Plan assumption broken by the code | Spec says "converges on turn 2" but sessions have no memory | ADR 0010, deviation log 1 |
 
+## Phase 14 notes (PSP faults held-out)
+| Concept | Backend analogy | Evidence |
+|---|---|---|
+| Pre-registered predictions scored after the run | Contract tests written before the service | ADR 0010, P1-P8 |
+| Idempotency key explains most of the ledger result | One header doing the work of a framework | V1.5 40/40 vs V2r 40/40 |
+| Audit threshold failed, metric demoted to descriptive | A flaky monitor downgraded from alert to dashboard | 21/25 = 84% |
+| Stale read model after an unconfirmed payment | Cache not invalidated when the write outcome is unknown | f-07: 5/40 |
+| Script bug found only on the real data | Integration test missing a fixture shape | `audit_claims.py`, control cases |
+| Confound: lookup vs code | Two changes in one deploy | V2r vs V1.5 |

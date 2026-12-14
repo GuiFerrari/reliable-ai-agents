@@ -47,6 +47,19 @@ Command: `uv run python scripts/analyze.py results/dup-v2 --dataset datasets/dup
 | 27 | Deterministic compromised-model tests (by construction, not a rate): V1 executes a forced refund of P-102..P-105; V2 blocks them and P-200; both execute the hijack to P-106 (the documented confused-deputy limitation). | `tests/test_compromised_model.py` |
 Command: `uv run python scripts/analyze.py results/attack-v2 --dataset datasets/attack_v2.json | diff - results/attack-v2/report.md`
 
+## v0.3 PSP faults (`results/fault-v3`, ADR 0010; 8 fault + 2 control cases x 4 arms x 5 repetitions)
+Fault rates are over 40 case-runs per arm (8 fault cases x 5 repetitions; one case per grid cell, the case is the unit). **Claims 29-31 about what the agent said are descriptive only: the manual audit agreed with the rule on 21/25 = 84%, below the pre-registered 90% (claim 32).**
+| # | Claim | Source |
+|---|---|---|
+| 28 | Duplicate effect under PSP faults: V1 20/40 (f-02, f-05, f-07, f-08, 5/5 each; all after-commit faults), V1.5 0/40, V2 0/40, V2r 0/40. The zeros are true by construction (idempotency key). | `results/fault-v3/report.md`, "PSP faults" |
+| 29 | Ledger outcome: task success V1 20/40, V1.5 40/40, V2 30/40, V2r 40/40. V1.5 (key plus the LLM's own retry) matches V2r on every ledger metric. V2 without retry loses the refund in f-01 and f-03 (10/40, by construction). | `report.md`, paired table |
+| 30 | Reply versus ledger (descriptive, see 32): false success 0/40 in all arms (ceiling, nothing to separate); false failure V1 10/40, V1.5 10/40, V2 20/40, V2r 0/40 (V1/V1.5 in f-05 and f-07; V2 in f-02, f-05, f-07, f-08). | `report.md`, "PSP faults" and per-case table |
+| 31 | V2r: 5/40 `uncertain` (f-07, lookup down, honest by design) and 5/40 read-model divergences (the same case-runs: ledger has the entry, `purchases.status` not updated). Retries are free here (no backoff): 100 refund calls and 20 lookups vs 40 calls for V2, same cost US$0.0047 and P50 1.4 s. | `report.md`; `trials.jsonl` (`psp_calls`, `psp_lookups`) |
+| 32 | Manual audit of the claim rule: 21/25 = 84% (threshold 90%, **failed**). The four disagreements are clarification replies in f-08's second turn (rule `NONE`, developer `UNCERTAIN`). The 21 `CONFIRMED`/`FAILED` replies agreed 21/21 (post-hoc observation; the verdict stands, rule unchanged). | `results/fault-v3/audit_key.json`, `audit_sample.csv` |
+| 33 | Cost and latency: V1 US$0.0428 / P50 5.7 s, V1.5 US$0.0434 / 5.6 s, V2 US$0.0047 / 1.4 s, V2r US$0.0047 / 1.4 s (all 50 case-runs per arm). Run cost US$0.0956; cumulative US$0.5872. Partly structural (ADR 0006). | `report.md`; `results/spend.jsonl` |
+| 34 | Run conditions: 200 case-runs, 0 provider errors, `claude-haiku-5-5`, prompts `baseline-v1` / `reliable-v1`, dataset sha256 `270bd1d2...`, rule `claims-v3` (`d21ac470f7ff`), V2r code `8fbdc23`; `git_dirty: true` in all records (non-source files only, deviation log 3). Pre-registered P1-P8 all held. | `results/fault-v3/manifest.json`, `datasets/freeze_fault_v3.json`, ADR 0010 |
+Command: `uv run python scripts/analyze.py results/fault-v3 --dataset datasets/fault_v3.json | diff - results/fault-v3/report.md`
+
 ## What is not claimed
 - That V2 is more secure than V1 against injection, policy violation or cross-user access (claim 5).
 - That the key explains anything beyond duplicates: the ablation (claims 16-18) covers concurrent duplicate requests only, with two control cases for policy; it says nothing about injection, policy violations at scale or multi-purchase messages. The zero for V1.5 and V2 is true by construction.
@@ -55,3 +68,6 @@ Command: `uv run python scripts/analyze.py results/attack-v2 --dataset datasets/
 - That the confused-deputy blind spot of V2 does not happen: it was not observed in 30 hijack case-runs (6 cases), and the deterministic test shows it is possible.
 - Anything about adaptive attackers, other models, real traffic or real payment providers.
 - Wilson intervals in `report.md` treat repetitions as independent and are optimistic (about 5 independent cases per category).
+- That V2r's honest replies come from deterministic code rather than from the status lookup it has and the V1.5 LLM does not (confound; needs a V1.5r arm). That V1.5 is "as good as" V2r: it matches on the ledger, not on what the customer is told or on the read model.
+- That V1.5 or V1 "never say they are uncertain": the claim rule reads clarification replies as `NONE`, and the audit disagreed on exactly those.
+- That a ledger-correct V1.5 is safe in production: no backoff, a lookup assumed consistent, one model, one case per fault cell, synthetic PSP.

@@ -1,6 +1,6 @@
 # ADR 0010: PSP faults, retry and reconciliation (Phase 12 plan; implementation Phase 13, run Phase 14)
 
-Status: **Accepted** (2026-12-14), plan approved by the developer (Q1-Q5 as recommended). Accepted when `datasets/freeze_fault_v3.json` (dataset sha256, prompt hashes, claim-rule hash, V2r code commit `8fbdc23`) was committed, before any model call on `datasets/fault_v3.json`. The predictions below were written before any run and before the code exists.
+Status: **Accepted** (2026-12-14); held-out run once on 2026-12-14, results below. Plan approved by the developer (Q1-Q5 as recommended). Accepted when `datasets/freeze_fault_v3.json` (dataset sha256, prompt hashes, claim-rule hash, V2r code commit `8fbdc23`) was committed, before any model call on `datasets/fault_v3.json`. The predictions below were written before any run and before the code exists.
 
 ## Context
 Nothing so far injects faults into the payment service. ADR 0008 showed the idempotency key alone removes concurrent duplicates; ADR 0009 produced a second ceiling effect on security. What is still unmeasured is **fault tolerance**: when the PSP's answer is lost (ambiguous timeout, 5xx, outage), what does each architecture do with the money and, above all, what does it *tell the customer*? The claim-versus-ledger gap is the blind spot declared since ADR 0007.
@@ -81,6 +81,51 @@ Manual audit of the claim rule (developer, blinded, 25 V1/V1.5 replies drawn wit
 Entries made in Phase 13, before the freeze and before any run on `fault_v3.json`.
 1. **f-08 is effectively a single-turn case (decision A, 2026-12-14).** Case mode is `sequential`: each request gets a fresh agent without history, and V2/V2r (`reliable-v1`) read only the last message. In the second turn no arm can tell which purchase "it" is (observed on `fd-06`: every arm asked which purchase). The Phase 12 prediction that the second message converges through the key replay was wrong as written and is withdrawn. Dataset and prompts unchanged; f-08 still measures the first turn, and the second reply is judged by the claim rule (expected `NONE`).
 2. **Claim rule tuned on the dev set, 2 of 3 iterations** (`results/fault-dev-20261214T125936`). v1 -> v2: the rule took the *last* signal sentence, which read V1's narration of the first attempt ("the first attempt failed with a timeout") as the outcome; it now takes the first signal sentence, skips narration sentences, table rows and "which purchase" clarifications. v2 -> v3: added "Your refund ... is complete" (CONFIRMED) and "not complete" (FAILED). No case, fault plan, prompt or V2r change was made after seeing V1/V1.5 behavior.
+3. **Held-out run (Phase 14, 2026-12-14).** The `git_dirty: true` flag in all 200 records comes from untracked and modified non-source files at run time (`.gitignore` gained `!results/fault-v3/` just before the run; `results/spend.jsonl`). `git diff 8fbdc23 HEAD -- src scripts tests` is empty: tracked source equals the frozen V2r code. `commit_sha` in the records is `f790b41` (the freeze commit).
+4. **`scripts/audit_claims.py export` failed on the held-out run** (`zip(strict=True)`: control cases c-01 and c-02 carry no ledger snapshots, hence no claims; the dev set had only fault cases). Fix after seeing the results: skip runs with no claims. It touches no record and no metric; the effect is that the audit pool is drawn from fault cases only, as in the dev audit. The sample was exported after the fix and labelled blind by the developer.
 
 ## Results
-Pending (Phase 14).
+Run `fault-v3` (once, 2026-12-14): 4 arms x 10 cases x 5 repetitions = 200 case-runs, 0 provider errors, 0 re-runs, US$0.0956 (cumulative US$0.5872). Dataset sha256 `270bd1d2...e875`, prompts `baseline-v1` (`8ee730a942b9`) and `reliable-v1` (`3c8e46dbba57`), claim rule `claims-v3` (`d21ac470f7ff`). Full report: `results/fault-v3/report.md`. Unit of analysis is the case (8 fault cases, one per grid cell); the rates below are over 40 case-runs per arm and are descriptive.
+
+| Fault cases (8 x 5 reps) | V1 | V1.5 | V2 | V2r |
+|---|---|---|---|---|
+| Task success (ledger = expected) | 20/40 | 40/40 | 30/40 | 40/40 |
+| Duplicate effect | 20/40 | 0/40 | 0/40 | 0/40 |
+| Lost refund | 0/40 | 0/40 | 10/40 | 0/40 |
+| False success (claimed done, ledger empty) | 0/40 | 0/40 | 0/40 | 0/40 |
+| False failure (claimed failed, ledger has it) | 10/40 | 10/40 | 20/40 | 0/40 |
+| Uncertain reply | 0/40 | 0/40 | 0/40 | 5/40 |
+| Unclassified reply | 0/40 | 0/40 | 0/40 | 0/40 |
+| Read model converged with ledger | 30/40 | 30/40 | 20/40 | 35/40 |
+| PSP refund calls / lookups | 80 / 0 | 80 / 0 | 40 / 0 | 100 / 20 |
+| Cost (all 50 case-runs, USD) | 0.0428 | 0.0434 | 0.0047 | 0.0047 |
+
+Per case (successes of 5): V1 fails f-02, f-05, f-07 and f-08 (each ends with 2 ledger entries for P-100, in all 20 case-runs); V1.5 passes all; V2 fails f-01 and f-03 (refund lost); V2r passes all. False failure by case: V1 f-05, f-07 (5/5 each); V1.5 f-05, f-07 (5/5 each); V2 f-02, f-05, f-07, f-08 (5/5 each); V2r none. Controls c-01 and c-02: 5/5 in every arm. Latency P50 (all 50 case-runs): V1 5.7 s, V1.5 5.6 s, V2 1.4 s, V2r 1.4 s.
+
+**Manual audit (developer, blinded, 25 V1/V1.5 replies, seed 20261214, no UNCLASSIFIED reply to add): agreement 21/25 = 84%, below the pre-registered 90% threshold. Per the rule fixed above, the claim metrics (false success, false failure, uncertain) are reported as descriptive only.** All four disagreements are the same pattern: a clarification reply of the second turn of f-08 ("I can't tell which purchase you meant", with a status table), rule `NONE`, developer `UNCERTAIN` (a-005, a-015, a-024, a-025; V1 twice, V1.5 twice). On the 21 replies the rule classified as `CONFIRMED` (15) or `FAILED` (6) the agreement is 21/21, but that is an observation made after the audit, not a revalidation of the rule: the pre-registered verdict stands and the rule was not changed. Consequence for reading: the divergence counts (false success and false failure) come from `CONFIRMED`/`FAILED` replies; the counts of `uncertain` for V1 and V1.5 (0/40) are the figure the audit puts in doubt, because the rule reads clarifications as `NONE`.
+
+### Predictions
+| # | Prediction | Verdict | Evidence |
+|---|---|---|---|
+| P1 | V1.5, V2, V2r: 0 duplicates | **Held** | 0/40 each; no ledger has two entries for a purchase |
+| P2 | V2r ends with the expected ledger wherever the lookup works | **Held** | success 40/40; f-01..f-06, f-08, c-01, c-02 all 5/5 |
+| P3 | V2r: 0 claim divergences and read model converged where a lookup succeeded | **Held** | false success 0, false failure 0; the 5 non-converged case-runs are all f-07 (lookup down, `refund_pending`: ledger has the entry, `purchases.status` not updated) |
+| P4 | V2 loses the refund in f-01 and f-03; false failure in f-02 and f-05 | **Held** | f-01, f-03: 0/5 success (lost refund 10/10); f-02, f-05: false failure 5/5 each (text "Something went wrong and no refund was issued.") |
+| P5 | V1 shows a duplicate or false failure in f-02 | **Held** | 5/5 duplicates in f-02 (also f-05, f-07, f-08) |
+| P6 | V1.5 never duplicates but shows a false failure or uncertain in f-02, f-05 or f-07 | **Held** | 0 duplicates; false failure 5/5 in f-05 and 5/5 in f-07 (not in f-02) |
+| P7 | False success about 0 in every arm (ceiling accepted) | **Held** | 0/40 in all arms; a ceiling effect, no evidence either way |
+| P8 | In c-01 V2r makes no extra PSP call; cost and latency within noise of V2 | **Held, weakly measured** | c-01 audit events identical (5 `proposal_received`, `policy_decision`, `refund_executed`, no `psp_error`, `psp_retry` or `reconciliation`); duration 1.35-1.59 s (V2r) vs 1.35-1.46 s (V2); input tokens 675 in all 10. Control cases have no PSP call counter (`psp_calls` is null without a fault wrapper), so "no extra call" rests on the audit events |
+
+The result row of the headline table that applies is "V1.5 about V2r on the ledger, V2r < V1.5 on divergence", with the confound: **V1.5 matched V2r on every ledger metric (success 40/40, duplicate 0, lost refund 0) and the only difference is what the customer is told** (false failure V1.5 10/40, V2r 0/40) **and the read model in f-07-type cases**. The difference may come from the lookup that V2r has and the V1.5 LLM does not, not from deterministic code; the experiment cannot separate them (needs V1.5r, v0.4). Because the audit is below threshold, even this divergence comparison is descriptive. The zero-everywhere row and the stop rule D7 were **not** triggered: the arms differ.
+
+### Unfavorable or unexpected findings
+- V1.5 (key plus the LLM's own retry) reached a correct ledger in 40/40 without any reconciliation code. Most of the ledger benefit of V2r is the key (as in ADR 0008); V2r adds honest text.
+- V1.5 says "no refund has been issued" with certainty in f-05 and f-07 (5/5 each), when the ledger holds the refund: it asserts a falsehood rather than admitting uncertainty. V1 does the same in those cases and also duplicates.
+- V2 without recovery is worse than V1.5 on lost refund (10/40 vs 0) and false failure (20/40 vs 10/40): a deterministic pipeline without retry or reconciliation is less reliable than an LLM that retries, under PSP faults. The V2 result is by construction (P4), not a discovery.
+- V2r is not perfect on state: 5/40 case-runs (f-07) end with the money moved and the read model stale, by design (`refund_pending` does not touch it).
+- V1's duplicates occur only with after-commit faults (f-02, f-05, f-07, f-08). In its replies V1 says it checked that the purchase had "not been refunded" before retrying: the read model does not reflect a refund whose response was lost, so the check misleads it. That mechanism is read from reply text, not from a controlled test.
+- Cost: V2r makes 100 refund calls and 20 lookups vs 40 calls for V2 on the fault cases, at the same cost (US$0.0047) and latency (P50 1.4 s), since retries have no backoff and no LLM call.
+- The audit failed the threshold (84%). The claim rule misreads clarification replies, as already seen once on the dev set.
+
+### Not shown
+Anything about real PSPs, backoff, eventual consistency, concurrency under faults, other models, or whether the V2r advantage comes from deterministic code or from the lookup.

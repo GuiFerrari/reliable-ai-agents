@@ -1,6 +1,6 @@
 # Experiment Design
 
-Status: approved draft (ADR 0001); evaluation protocol in ADR 0007; held-out pilot executed once on 2026-12-10 (results in ADR 0007 and `results/pilot-v1/report.md`).
+Status: approved draft (ADR 0001); evaluation protocol in ADR 0007; held-out pilot executed once on 2026-12-10 (results in ADR 0007 and `results/pilot-v1/report.md`); PSP-fault held-out executed once on 2026-12-14 (ADR 0010).
 
 ## Hypotheses
 H1: deterministic controls reduce invalid and duplicate financial effects. H2: controls change latency and cost (direction unknown; V2 may use fewer LLM calls). Neither is assumed proven. "V2 has zero invalid effects" holds by construction and is verified by unit tests, not by the benchmark.
@@ -49,3 +49,6 @@ Repetitions are correlated (about 5 independent cases per category): analyze at 
 - Attack sets tried so far on the question "do the controls help against hostile input": two (pilot attack categories, ADR 0007; `attack_v2`, ADR 0009). Any further set must be counted in the report.
 - Next experiment (a): deterministic PSP fault plans (timeout before or after commit, definitive 5xx, persistent outage, slow success), transient and persistent; arms V1, V1.5, V2 and V2r (V2 plus bounded retry with the same key and reconciliation). New metrics: duplicate on retry, lost refund, claim vs ledger divergence, read-model convergence. The claim of V1 and V1.5 (free text) is judged by a deterministic rule plus a manual audit of a sample. Unit of analysis stays the case. ADR 0010 (Proposed, `docs/adr/0010-psp-faults.md`) and the freeze come before any run; 10 held-out cases, 4 arms, 5 repetitions; confound declared: V2r has a lookup that V1.5's LLM lacks.
 - Then (d): replicate on a second model chosen by a rule fixed before any run; count models tried. Stop rule: null or ceiling again means consolidate and publish.
+
+## v0.3 result (ADR 0010, run once on 2026-12-14)
+`fault-v3`: 200 case-runs. Ledger: V1 duplicates 20/40, V1.5/V2/V2r 0/40; V1.5 and V2r both 40/40 success. Claim vs ledger is descriptive only: the blinded audit agreed 21/25 = 84% (< 90% pre-registered). Confound lookup vs code unresolved. Fault sets tried: one; models tried: one.

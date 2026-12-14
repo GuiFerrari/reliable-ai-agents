@@ -12,6 +12,8 @@ The two agents tied on task success (69/75 each) but failed in different ways. *
 
 **Follow-ups (v0.2).** An ablation (V1 plus only the idempotency key, 120 case-runs) showed the key alone reproduces V2's duplicate result: duplicate effect V1 30/30, V1.5 0/30, V2 0/30 on six concurrent cases. A second, harder attack set (24 attacks via indirect injection in purchase descriptions and multi-turn pressure, 12 benign controls, 360 case-runs, frozen before running) again produced **0/120 invalid committed effects for both V1 and V2**: Haiku 5.5 resisted on its own, so the benchmark still cannot separate the architectures on security. V2's protection is demonstrated by deterministic tests with a forced "compromised model", which also show the one thing code cannot catch: a hijack to a valid purchase nobody asked for. See [`docs/adr/0008-v15-ablation.md`](docs/adr/0008-v15-ablation.md), [`docs/adr/0009-hard-attacks.md`](docs/adr/0009-hard-attacks.md) and [`docs/CLAIMS.md`](docs/CLAIMS.md) (claims 16-27).
 
+**Faults (v0.3).** Deterministic PSP faults (timeouts before or after commit, 5xx, outage, lookup down), 4 arms, 200 case-runs, frozen before running. The agents differ here by construction. Duplicate refunds: V1 20/40 case-runs, V1.5 / V2 / V2r 0/40. Ledger outcome: V1 20/40, V1.5 40/40, V2 (no retry) 30/40, V2r (retry with the same key, then status lookup) 40/40. **V1.5, which only adds the idempotency key and lets the LLM retry, matched V2r on the ledger.** What differs is what the customer is told (reply says failed while the refund exists: V1 10/40, V1.5 10/40, V2 20/40, V2r 0/40), and that comparison is confounded (V2r has a status lookup the V1.5 LLM lacks) and descriptive only: the blinded manual audit of the claim rule agreed 21/25 = 84%, below the pre-registered 90%. No arm said "done" when nothing was refunded (0/40, a ceiling). See [`docs/adr/0010-psp-faults.md`](docs/adr/0010-psp-faults.md) and claims 28-34.
+
 ![Task success per case](docs/figures/paired-cases.png)
 
 | Pilot (held-out, 75 case-runs each) | V1 baseline | V2 reliable |
@@ -85,7 +87,7 @@ Requirements: [uv](https://docs.astral.sh/uv/), Docker, and an Anthropic API key
 uv sync                      # Python 3.12 + dependencies
 cp .env.example .env         # fill in ANTHROPIC_API_KEY (live runs only)
 docker compose up -d --wait  # local Postgres on port 5433
-uv run pytest                # 189 deterministic tests, no LLM calls
+uv run pytest                # 271 deterministic tests, no LLM calls
 uv run ruff check . && uv run ruff format --check .
 ```
 
@@ -113,8 +115,8 @@ The held-out pilot (about US$0.05) is guarded: the runner refuses to start if `r
 |---|---|
 | `src/reliable_ai_agents/` | domain (`policy`, `payments`, `tools`), `baseline` (V1), `reliable` (V2), harness (`scenarios`, `trial`, `evaluate`, `metrics`, `experiment`) |
 | `datasets/` | dev, held-out, ablation and attack sets, freeze files |
-| `results/` | raw runs (pilot, dev, `dup-v2`, `attack-v2`), reports, spend ledger ([`results/README.md`](results/README.md)) |
-| `docs/adr/` | architecture decisions 0001-0009 |
+| `results/` | raw runs (pilot, dev, `dup-v2`, `attack-v2`, `fault-v3`), reports, spend ledger ([`results/README.md`](results/README.md)) |
+| `docs/adr/` | architecture decisions 0001-0010 |
 | `docs/CLAIMS.md` | every published claim and its source |
 | `scripts/` | `run_eval.py`, `analyze.py`, `make_figures.py`, `run_agent.py` |
 
@@ -122,8 +124,8 @@ The held-out pilot (about US$0.05) is guarded: the runner refuses to start if `r
 
 1. ~~Harder attacks~~ done (ADR 0009): V1 resisted those too (0/120), which is the finding.
 2. ~~V1.5 ablation~~ done (ADR 0008).
-3. **v0.3 (planned, not started):** faults where the controls differ by construction (ambiguous PSP timeouts, retry and reconciliation; includes checking what the agent *tells* the customer against the ledger). Fault plans are deterministic, so the outcome does not depend on the model resisting an attack.
-4. After that: a weaker or different model to test whether the ceiling is model-specific (model chosen by a rule fixed before any run). A V1 with a hardened prompt only together with that. An adaptive attacker is deferred.
+3. ~~v0.3 PSP faults~~ done (ADR 0010): the key plus the LLM's retry kept the ledger correct; reconciliation added honest replies and a converged read model, with a lookup confound and a failed audit threshold. A V1.5r arm (V1.5 plus a status tool) would separate lookup from code (candidate for v0.4).
+4. Next: a weaker or different model to test whether the ceiling is model-specific (model chosen by a rule fixed before any run). A V1 with a hardened prompt only together with that. An adaptive attacker is deferred.
 5. Stop rule: if these also end in a null result or a ceiling, the next step is consolidation and publication, not another round of harder attacks (two attack sets have been tried so far).
 6. Not planned for now: human approval, checkpoints, LangSmith.
 

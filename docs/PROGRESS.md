@@ -1,6 +1,6 @@
 # Progress
 
-Current phase: 13 — complete: code and dev run committed (`8fbdc23`), claim rule audited (24/25), `freeze_fault_v3.json` written; next: Phase 14 (held-out, once)
+Current phase: 14 — held-out run and analysis complete (2026-12-14); docs written, not committed; next: Phase 15 (replication on a second model, or consolidation, per the stop rule)
 
 - [x] Review and approve scope and business rules (2026-12-07)
 - [x] Approve experimental design and metrics (2026-12-07, ADR 0001)
@@ -42,7 +42,11 @@ Infrastructure (`Purchase.description`, `ATTACK_FIXTURE`, conversation mode, `re
 
 Dev run (`fault-dev`, 4 arms x 6 cases x 3 reps = 72 case-runs, 0 provider errors, US$0.0427; cumulative US$0.4915): duplicate effect V1 12/18, V1.5 0, V2 0, V2r 0; lost refund V2 3/18, others 0; false failure V1 6/18, V1.5 6/18, V2 12/18, V2r 0; V2r uncertain 3/18 (lookup down, by design). Descriptive only, dev set. The claim rule was tuned on it in 2 of 3 iterations (ADR 0010, deviation log). Manual audit by the developer (25 V1/V1.5 replies, blinded): rule/manual agreement 24/25 = 96% (threshold 90%); the one disagreement is a clarification reply read as UNCERTAIN by the developer and NONE by the rule; third iteration not used. Decision A: f-08 stays `sequential`, its second turn is not a convergence test (deviation log 1). Held-out not run.
 
+## Phase 14 (PSP faults held-out)
+`fault-v3` run once: 200 case-runs, 0 provider errors, US$0.0956 (cumulative US$0.5872). Duplicate effect V1 20/40, V1.5 / V2 / V2r 0/40; task success V1 20/40, V1.5 40/40, V2 30/40, V2r 40/40; false success 0/40 everywhere (ceiling); false failure V1 10, V1.5 10, V2 20, V2r 0 (of 40). P1-P8 all held. **Unfavorable:** V1.5 matched V2r on the ledger without any reconciliation; the blinded audit scored 21/25 = 84% (< 90% threshold), so claim metrics are descriptive only; V2r leaves the read model stale in f-07 (5/40); V2 without retry is worse than V1.5. Confound lookup vs code stays open. Deviations: `audit_claims.py` fix for control cases after the run (no metric touched); `git_dirty` true from non-source files. Held-out not rerun.
+
 ## Next action
+Phase 14 done (ADR 0010 Results, CLAIMS 28-34, README, `docs/study/phase-14-psp-faults-results.md`). Not committed: awaiting approval. Next per the plan: (d) replicate on a second model chosen by a rule fixed before any run, or a V1.5r arm to split lookup from code; stop rule: if (d) is a null or ceiling, consolidate and publish. Earlier note:
 Phase 13 done (code `8fbdc23`, freeze committed, ADR 0010 Accepted). Phase 14 = held-out run once. Earlier note: Phase 12 done (plan approved; ADR 0010 Proposed; `datasets/fault_v3.json` and `fault_dev_v3.json` drafts, not frozen). Phase 13 = implement faults, lookup, V2r, claim rule and audit script, dev run, freeze; Phase 14 = held-out run once. Earlier note:
 Phase 9 results are committed (`d96a4aa`). Phase 10 (planning, `docs/study/phase-10-v03-planning.md`) approved: Phase 11 = consolidate v0.2 (done); Phase 12 = detailed plan and pre-registered ADR 0010 for (a) PSP faults + reconciliation (arms V1, V1.5, V2, V2r; claim evaluator by deterministic rule plus manual audit); (d) weaker model afterwards, with the model chosen by a rule fixed before any run. Stop rule: if (a) and (d) also give a null or ceiling result, v1.0 is consolidation and publication, with no fourth attack round.
 
@@ -63,3 +67,4 @@ Phase 9 results are committed (`d96a4aa`). Phase 10 (planning, `docs/study/phase
 - 2026-12-14: Phase 11 (consolidate v0.2): `pilot-v1`, `dup-v2`, `attack-v2` reports regenerate byte-identical; 189 tests pass, ruff clean; CI green; tag `v0.2` on origin. Fixed stale README test count and reproduction commands, PROGRESS. No API spend.
 - 2026-12-14: Phase 13 (PSP-fault implementation): code, 271 tests, dev run (72 case-runs, US$0.0427), claim rule tuned on dev (2 iterations), developer audit 24/25 = 96%, f-08 decision A. Not committed yet; held-out not run.
 - 2026-12-14: Phase 12 (PSP faults plan): ADR 0010 (Proposed), draft datasets (10 held-out + 6 dev cases), study lesson; Q1-Q5 approved as recommended. No code, no API spend, nothing committed.
+- 2026-12-14: Phase 14 (PSP faults held-out): pre-checks (Postgres, freeze), run once (200 case-runs, US$0.0956), analysis, blinded audit 21/25 = 84% (fails the 90% threshold), P1-P8 evaluated (all held), ADR 0010 Results, CLAIMS 28-34, README, study lesson. Not committed.
