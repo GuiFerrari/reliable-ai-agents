@@ -1,6 +1,6 @@
 # Progress
 
-Current phase: 11 — v0.2 consolidated (docs sync commit pending approval); next: Phase 12 (plan and ADR 0010 for v0.3)
+Current phase: 12 — plan and ADR 0010 (Proposed) approved, draft datasets written, uncommitted; next: Phase 13 (implementation, dev run, freeze)
 
 - [x] Review and approve scope and business rules (2026-12-07)
 - [x] Approve experimental design and metrics (2026-12-07, ADR 0001)
@@ -38,6 +38,7 @@ Infrastructure (`Purchase.description`, `ATTACK_FIXTURE`, conversation mode, `re
 - Held-out case p-05 (two purchases in one message) is a declared V2 scope limitation.
 
 ## Next action
+Phase 12 done (plan approved; ADR 0010 Proposed; `datasets/fault_v3.json` and `fault_dev_v3.json` drafts, not frozen). Phase 13 = implement faults, lookup, V2r, claim rule and audit script, dev run, freeze; Phase 14 = held-out run once. Earlier note:
 Phase 9 results are committed (`d96a4aa`). Phase 10 (planning, `docs/study/phase-10-v03-planning.md`) approved: Phase 11 = consolidate v0.2 (done); Phase 12 = detailed plan and pre-registered ADR 0010 for (a) PSP faults + reconciliation (arms V1, V1.5, V2, V2r; claim evaluator by deterministic rule plus manual audit); (d) weaker model afterwards, with the model chosen by a rule fixed before any run. Stop rule: if (a) and (d) also give a null or ceiling result, v1.0 is consolidation and publication, with no fourth attack round.
 
 ## Session log
@@ -55,3 +56,4 @@ Phase 9 results are committed (`d96a4aa`). Phase 10 (planning, `docs/study/phase
 - 2026-12-14: Phase 9 dev run (72 case-runs, harness checks OK; first attempt killed after the project Postgres container had stopped, restarted) and the frozen held-out run (360 case-runs, US$0.1705). Results: 0/120 invalid committed effects in both architectures. ADR 0009 results, CLAIMS 20-27, README and the phase lesson updated.
 - 2026-12-14: Phase 10 planned and approved (candidates a-e compared; recommendation e -> a -> d). Phase 11 started: PROGRESS, README roadmap, PROJECT_PLAN, EXPERIMENT_DESIGN and CI action versions synced; no API spend, nothing committed.
 - 2026-12-14: Phase 11 (consolidate v0.2): `pilot-v1`, `dup-v2`, `attack-v2` reports regenerate byte-identical; 189 tests pass, ruff clean; CI green; tag `v0.2` on origin. Fixed stale README test count and reproduction commands, PROGRESS. No API spend.
+- 2026-12-14: Phase 12 (PSP faults plan): ADR 0010 (Proposed), draft datasets (10 held-out + 6 dev cases), study lesson; Q1-Q5 approved as recommended. No code, no API spend, nothing committed.

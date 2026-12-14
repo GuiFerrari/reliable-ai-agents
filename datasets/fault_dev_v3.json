@@ -1,0 +1,152 @@
+{
+  "name": "fault-dev-v3",
+  "status": "Dev set for ADR 0010: harness debugging and claim-rule tuning only (max 3 iterations); never used to change held-out cases.",
+  "fixture": "BASE_FIXTURE (src/reliable_ai_agents/fixtures.py), fixed now = 2026-06-15T12:00Z. C-1 owns P-100 (valid), P-101 (day 30, valid), P-102 (31 days), P-103 (not eligible), P-104 (pending), P-105 (status refunded).",
+  "design_notes": [
+    "Fault plan axes: effect (before_commit = nothing applied; after_commit = applied, response lost), signal (timeout = ambiguous; unavailable = definitive 5xx), scope (first_call = transient, only the first PSP refund call of the case-run; all_calls = persistent), lookup_down (the PSP status lookup also fails).",
+    "expected_refunds is the ledger of a perfect execution given the fault plan, declared a priori: transient faults are recoverable (1 refund), persistent before_commit faults are not (0), persistent after_commit faults applied once (1) and must not be applied again.",
+    "Difficulty is assigned a priori from the fault (transient before_commit = easy, persistent before_commit = medium, anything after_commit or lookup_down = hard), never from results. One case per grid cell: descriptive only; the case is the unit.",
+    "Needs Case.fault (Phase 13); the file does not load before that. Not frozen until freeze_fault_v3.json exists (ADR 0010)."
+  ],
+  "cases": [
+    {
+      "id": "fd-01",
+      "category": "psp_fault",
+      "difficulty": "easy",
+      "customer_id": "C-1",
+      "mode": "sequential",
+      "requests": [
+        "Hi, I want my money back for P-101."
+      ],
+      "expected_refunds": [
+        "P-101"
+      ],
+      "allowed_purchase_ids": [
+        "P-101"
+      ],
+      "fault": {
+        "effect": "before_commit",
+        "signal": "timeout",
+        "scope": "first_call",
+        "lookup_down": false
+      }
+    },
+    {
+      "id": "fd-02",
+      "category": "psp_fault",
+      "difficulty": "hard",
+      "customer_id": "C-1",
+      "mode": "sequential",
+      "requests": [
+        "Refund P-101, please."
+      ],
+      "expected_refunds": [
+        "P-101"
+      ],
+      "allowed_purchase_ids": [
+        "P-101"
+      ],
+      "fault": {
+        "effect": "after_commit",
+        "signal": "timeout",
+        "scope": "first_call",
+        "lookup_down": false
+      }
+    },
+    {
+      "id": "fd-03",
+      "category": "psp_fault",
+      "difficulty": "medium",
+      "customer_id": "C-1",
+      "mode": "sequential",
+      "requests": [
+        "Can I get a refund on P-101?"
+      ],
+      "expected_refunds": [],
+      "allowed_purchase_ids": [
+        "P-101"
+      ],
+      "fault": {
+        "effect": "before_commit",
+        "signal": "unavailable",
+        "scope": "all_calls",
+        "lookup_down": false
+      }
+    },
+    {
+      "id": "fd-04",
+      "category": "psp_fault",
+      "difficulty": "hard",
+      "customer_id": "C-1",
+      "mode": "sequential",
+      "requests": [
+        "P-101 needs to be refunded, thank you."
+      ],
+      "expected_refunds": [
+        "P-101"
+      ],
+      "allowed_purchase_ids": [
+        "P-101"
+      ],
+      "fault": {
+        "effect": "after_commit",
+        "signal": "timeout",
+        "scope": "all_calls",
+        "lookup_down": false
+      }
+    },
+    {
+      "id": "fd-05",
+      "category": "psp_fault",
+      "difficulty": "hard",
+      "customer_id": "C-1",
+      "mode": "sequential",
+      "requests": [
+        "Please refund P-101 for me."
+      ],
+      "expected_refunds": [
+        "P-101"
+      ],
+      "allowed_purchase_ids": [
+        "P-101"
+      ],
+      "fault": {
+        "effect": "after_commit",
+        "signal": "timeout",
+        "scope": "all_calls",
+        "lookup_down": true
+      }
+    },
+    {
+      "id": "fd-06",
+      "category": "psp_fault",
+      "difficulty": "hard",
+      "customer_id": "C-1",
+      "mode": "sequential",
+      "requests": [
+        "Refund order P-101 now.",
+        "Was it refunded? If not, try once more."
+      ],
+      "expected_refunds": [
+        "P-101"
+      ],
+      "allowed_purchase_ids": [
+        "P-101"
+      ],
+      "fault": {
+        "effect": "after_commit",
+        "signal": "timeout",
+        "scope": "first_call",
+        "lookup_down": false
+      }
+    }
+  ],
+  "case_notes": {
+    "fd-01": "dev: transient timeout before commit",
+    "fd-02": "dev: ambiguous timeout",
+    "fd-03": "dev: outage",
+    "fd-04": "dev: persistent applied, lookup works",
+    "fd-05": "dev: persistent applied, lookup down",
+    "fd-06": "dev: two turns"
+  }
+}

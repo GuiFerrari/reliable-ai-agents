@@ -11,3 +11,4 @@ Template: Title, Status, Context, Decision, Alternatives, Consequences, Evidence
 - [0007 Evaluation protocol](0007-evaluation-protocol.md)
 - [0008 V1.5 ablation](0008-v15-ablation.md)
 - [0009 Hard attacks](0009-hard-attacks.md)
+- [0010 PSP faults, retry and reconciliation (Proposed)](0010-psp-faults.md)

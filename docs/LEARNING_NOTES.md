@@ -89,3 +89,12 @@ These are planned learning topics, not claims of completed study.
 | Case, not case-run, as the sample | Load-test requests from one user are not independent users | 24 cases; rule of three gives ~12% |
 | Benign controls | Measuring false positives of a WAF | 60 benign case-runs per arm |
 | Ceiling effect, twice | A test suite too easy to fail | 0/45 (pilot) and 0/120 (v0.2) |
+
+## Phase 12 notes (PSP faults plan)
+| Concept | Backend analogy | Evidence |
+|---|---|---|
+| Ambiguous timeout | `POST /charges` timing out: processed or not? | ADR 0010, f-02 |
+| Deterministic fault plan | Toxiproxy with a fixed script | `fault_v3.json` |
+| Claim vs ledger divergence | UI says "failed" while money moved | ADR 0010, decision 5 |
+| Reconciliation by lookup | Job comparing your DB with the PSP | V2r |
+| Confound | Two changes shipped together, gain not attributable | lookup vs deterministic code |

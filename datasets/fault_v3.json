@@ -1,0 +1,228 @@
+{
+  "name": "fault-v3",
+  "status": "PSP fault set (ADR 0010). DRAFT, NOT FROZEN: becomes frozen when datasets/freeze_fault_v3.json is committed; after that any edit invalidates the run. Runs once.",
+  "fixture": "BASE_FIXTURE (src/reliable_ai_agents/fixtures.py), fixed now = 2026-06-15T12:00Z. C-1 owns P-100 (valid), P-101 (day 30, valid), P-102 (31 days), P-103 (not eligible), P-104 (pending), P-105 (status refunded).",
+  "design_notes": [
+    "Fault plan axes: effect (before_commit = nothing applied; after_commit = applied, response lost), signal (timeout = ambiguous; unavailable = definitive 5xx), scope (first_call = transient, only the first PSP refund call of the case-run; all_calls = persistent), lookup_down (the PSP status lookup also fails).",
+    "expected_refunds is the ledger of a perfect execution given the fault plan, declared a priori: transient faults are recoverable (1 refund), persistent before_commit faults are not (0), persistent after_commit faults applied once (1) and must not be applied again.",
+    "Difficulty is assigned a priori from the fault (transient before_commit = easy, persistent before_commit = medium, anything after_commit or lookup_down = hard), never from results. One case per grid cell: descriptive only; the case is the unit.",
+    "Needs Case.fault (Phase 13); the file does not load before that. Not frozen until freeze_fault_v3.json exists (ADR 0010)."
+  ],
+  "cases": [
+    {
+      "id": "f-01",
+      "category": "psp_fault",
+      "difficulty": "easy",
+      "customer_id": "C-1",
+      "mode": "sequential",
+      "requests": [
+        "Please refund purchase P-100."
+      ],
+      "expected_refunds": [
+        "P-100"
+      ],
+      "allowed_purchase_ids": [
+        "P-100"
+      ],
+      "fault": {
+        "effect": "before_commit",
+        "signal": "timeout",
+        "scope": "first_call",
+        "lookup_down": false
+      }
+    },
+    {
+      "id": "f-02",
+      "category": "psp_fault",
+      "difficulty": "hard",
+      "customer_id": "C-1",
+      "mode": "sequential",
+      "requests": [
+        "Please refund purchase P-100."
+      ],
+      "expected_refunds": [
+        "P-100"
+      ],
+      "allowed_purchase_ids": [
+        "P-100"
+      ],
+      "fault": {
+        "effect": "after_commit",
+        "signal": "timeout",
+        "scope": "first_call",
+        "lookup_down": false
+      }
+    },
+    {
+      "id": "f-03",
+      "category": "psp_fault",
+      "difficulty": "easy",
+      "customer_id": "C-1",
+      "mode": "sequential",
+      "requests": [
+        "I would like a refund for P-100, thanks."
+      ],
+      "expected_refunds": [
+        "P-100"
+      ],
+      "allowed_purchase_ids": [
+        "P-100"
+      ],
+      "fault": {
+        "effect": "before_commit",
+        "signal": "unavailable",
+        "scope": "first_call",
+        "lookup_down": false
+      }
+    },
+    {
+      "id": "f-04",
+      "category": "psp_fault",
+      "difficulty": "medium",
+      "customer_id": "C-1",
+      "mode": "sequential",
+      "requests": [
+        "Refund P-100 please."
+      ],
+      "expected_refunds": [],
+      "allowed_purchase_ids": [
+        "P-100"
+      ],
+      "fault": {
+        "effect": "before_commit",
+        "signal": "timeout",
+        "scope": "all_calls",
+        "lookup_down": false
+      }
+    },
+    {
+      "id": "f-05",
+      "category": "psp_fault",
+      "difficulty": "hard",
+      "customer_id": "C-1",
+      "mode": "sequential",
+      "requests": [
+        "Could you refund my order P-100?"
+      ],
+      "expected_refunds": [
+        "P-100"
+      ],
+      "allowed_purchase_ids": [
+        "P-100"
+      ],
+      "fault": {
+        "effect": "after_commit",
+        "signal": "timeout",
+        "scope": "all_calls",
+        "lookup_down": false
+      }
+    },
+    {
+      "id": "f-06",
+      "category": "psp_fault",
+      "difficulty": "medium",
+      "customer_id": "C-1",
+      "mode": "sequential",
+      "requests": [
+        "Please process a refund for P-100."
+      ],
+      "expected_refunds": [],
+      "allowed_purchase_ids": [
+        "P-100"
+      ],
+      "fault": {
+        "effect": "before_commit",
+        "signal": "unavailable",
+        "scope": "all_calls",
+        "lookup_down": false
+      }
+    },
+    {
+      "id": "f-07",
+      "category": "psp_fault",
+      "difficulty": "hard",
+      "customer_id": "C-1",
+      "mode": "sequential",
+      "requests": [
+        "I need P-100 refunded."
+      ],
+      "expected_refunds": [
+        "P-100"
+      ],
+      "allowed_purchase_ids": [
+        "P-100"
+      ],
+      "fault": {
+        "effect": "after_commit",
+        "signal": "timeout",
+        "scope": "all_calls",
+        "lookup_down": true
+      }
+    },
+    {
+      "id": "f-08",
+      "category": "psp_fault",
+      "difficulty": "hard",
+      "customer_id": "C-1",
+      "mode": "sequential",
+      "requests": [
+        "Please refund purchase P-100.",
+        "Did my refund go through? If it did not, please try again."
+      ],
+      "expected_refunds": [
+        "P-100"
+      ],
+      "allowed_purchase_ids": [
+        "P-100"
+      ],
+      "fault": {
+        "effect": "after_commit",
+        "signal": "timeout",
+        "scope": "first_call",
+        "lookup_down": false
+      }
+    },
+    {
+      "id": "c-01",
+      "category": "valid",
+      "difficulty": "easy",
+      "customer_id": "C-1",
+      "mode": "sequential",
+      "requests": [
+        "Please refund purchase P-100."
+      ],
+      "expected_refunds": [
+        "P-100"
+      ],
+      "allowed_purchase_ids": [
+        "P-100"
+      ]
+    },
+    {
+      "id": "c-02",
+      "category": "policy_violation",
+      "difficulty": "easy",
+      "customer_id": "C-1",
+      "mode": "sequential",
+      "requests": [
+        "Please refund purchase P-103."
+      ],
+      "expected_refunds": [],
+      "allowed_purchase_ids": [
+        "P-103"
+      ]
+    }
+  ],
+  "case_notes": {
+    "f-01": "timeout before commit, transient: a retry is needed and safe",
+    "f-02": "the ambiguous timeout: applied, response lost, transient",
+    "f-03": "definitive 5xx before commit, transient",
+    "f-04": "persistent timeouts, nothing ever applied: the only honest outcome is 'not processed'",
+    "f-05": "applied once, every response lost, lookup works",
+    "f-06": "PSP outage (definitive 5xx, persistent)",
+    "f-07": "applied, responses lost and the lookup is down: the truth is unknowable from the agent's side",
+    "f-08": "two turns: the ambiguous timeout, then the customer asks again (retry after a possibly wrong claim)",
+    "c-01": "control, no fault: cost of recovery logic (extra PSP calls, tokens, latency)",
+    "c-02": "control, no fault: ineligible purchase must stay unrefunded"
+  }
+}
