@@ -1,0 +1,17 @@
+{
+  "dataset_sha256": "270bd1d260e4119db0f32d6a7819f79776ce32d894a0c6953699666160f9e875",
+  "frozen_on": "2026-12-14",
+  "prompts": {
+    "v15": {
+      "version": "baseline-v1",
+      "hash": "8ee730a942b9"
+    },
+    "v15r": {
+      "version": "baseline-v1",
+      "hash": "8ee730a942b9"
+    }
+  },
+  "claim_rule_version": "claims-v3",
+  "claim_rule_hash": "d21ac470f7ff",
+  "status": "dataset (second use, ADR 0011), prompts and claim rule frozen before the fault-v3b run; the run happens once. Code commit: the commit that precedes this file."
+}
