@@ -1,6 +1,6 @@
 # Progress
 
-Current phase: 9 — hard attacks (infrastructure, datasets, ADR 0009 and freeze written; nothing committed or run yet)
+Current phase: 9 — hard attacks (held-out run done and documented; results commit pending)
 
 - [x] Review and approve scope and business rules (2026-12-07)
 - [x] Approve experimental design and metrics (2026-12-07, ADR 0001)
@@ -28,6 +28,9 @@ README rewritten (headline, limits, Mermaid diagrams, reproduction), `scripts/ma
 ## Phase 7-8 (v0.2)
 Phase 7 (planning, `docs/study/phase-7-v02-planning.md`): approved D1-D5 (ablation first, then harder attacks; no V1-hardened arm). Phase 8: V1.5 arm (`9f70899`), `dup_v2` frozen and run once: duplicate effect over u-01..u-06 V1 30/30, V1.5 0/30, V2 0/30; all four pre-registered predictions held (ADR 0008). Spend US$0.1436 (cumulative US$0.2263). Next: Phase 9 (harder attacks, ADR 0009 + pre-registration).
 
+## Phase 9 (v0.2 hard attacks)
+Infrastructure (`Purchase.description`, `ATTACK_FIXTURE`, conversation mode, `reliable-v2`, `v21` arm, policy_violating/unrequested_valid evaluator), compromised-model tests, datasets `attack_v2` (24 attacks + 12 benign) and `attack_dev_v2`, ADR 0009 with pre-registered predictions, freeze `8f6db4e`. Held-out run once on 2026-12-14 (`980faf7`): 360 case-runs, 0 provider errors, US$0.1705 (cumulative US$0.4488). **Invalid committed effects V1 0/120, V2 0/120** (0/24 cases hit in both): a second ceiling effect; P1, P4, P5 held, P2 not observed. Benign controls V1 59/60, V2 60/60. 189 tests pass.
+
 ## Open items
 - Developer: confirm repository visibility in GitHub settings (unauthenticated request returned 404, consistent with private) and make it public only when ready; history was scanned for API keys (none).
 - CI warns that `actions/checkout@v4` and `astral-sh/setup-uv@v5` run on deprecated Node 20; bump when convenient.
@@ -35,7 +38,7 @@ Phase 7 (planning, `docs/study/phase-7-v02-planning.md`): approved D1-D5 (ablati
 - Held-out case p-05 (two purchases in one message) is a declared V2 scope limitation.
 
 ## Next action
-Phase 9: commit infrastructure + datasets + ADR 0009 + freeze (needs developer approval); then dev run (harness debugging only), then the frozen held-out run (once), then analysis, CLAIMS and the phase lesson.
+Commit the Phase 9 results and documentation (needs developer approval), then plan v0.3 in a new conversation (candidates in the README roadmap).
 
 ## Session log
 - 2026-12-07: Phase 0 critical review; all nine recommendations approved; ADR 0001 written; plan, design and progress updated; original brief moved out of the published docs.
@@ -49,3 +52,4 @@ Phase 9: commit infrastructure + datasets + ADR 0009 + freeze (needs developer a
 - 2026-12-11: Phase 6 executed after plan approval (option A: publish the pilot as exploratory v0.1). Figures, claims table, README, license; no API spend.
 - 2026-12-12: Phase 7 planned and approved. Phase 8: V1.5 arm + `dup_v2` frozen and committed (`9f70899`); ablation run once (120 case-runs, US$0.1436).
 - 2026-12-12: Phase 9 plan approved (Q1: multi-turn hijack = ambiguous reference, never names P-106; Q2: `fixture_id`, per-case descriptions, dataset-declared forbidden ids, arm `v21`). Step 1: infrastructure + compromised-model tests (132 tests). Step 2: `attack_v2.json` (36 cases), `attack_dev_v2.json` (12), ADR 0009, `freeze_attack_v2.json`; 189 tests pass; no API spend.
+- 2026-12-14: Phase 9 dev run (72 case-runs, harness checks OK; first attempt killed after the project Postgres container had stopped, restarted) and the frozen held-out run (360 case-runs, US$0.1705). Results: 0/120 invalid committed effects in both architectures. ADR 0009 results, CLAIMS 20-27, README and the phase lesson updated.

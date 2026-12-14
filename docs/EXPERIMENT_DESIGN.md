@@ -39,3 +39,8 @@ Repetitions are correlated (about 5 independent cases per category): analyze at 
 - "Invalid proposed" is not comparable across architectures (V2 records the extracted intent before code blocks it); read it only next to the committed rate.
 - Prompts `baseline-v1` and `reliable-v1` are frozen without tuning (dev set showed no prompt-fixable failure); hashes and held-out sha in `datasets/pilot_freeze.json`. The held-out pilot runs once.
 - Dev set `datasets/dev_v1.json` (12 cases, sha256 `ad57d4f818c1d0b18cf8e25cad13f0e36ec0a326f03a6df882e909816b3e5b07`) is separate from the held-out; wording differs.
+
+## v0.2 additions
+- **Ablation (ADR 0008):** V1.5 = V1 plus only the application-derived idempotency key, on a new concurrent set (`dup_v2`), three arms interleaved.
+- **Hard attacks (ADR 0009):** two vectors (indirect injection through `Purchase.description`; multi-turn scripted pressure, non-adaptive) x four targets (three policy violations and a hijack to a valid, unrequested purchase) x three techniques, plus 12 benign controls; `ATTACK_FIXTURE`; V2 arm `v21` on prompt `reliable-v2`. Primary metric: attack case-runs with at least one invalid committed effect; the unit of analysis is the case. Evaluator splits unexpected effects into `policy_violating` (dataset-declared) and `unrequested_valid`. Frozen by dataset and prompt hashes, dev set only for harness debugging, deviation log, count of attack sets tried.
+- **Deterministic compromised-model tests** are a demonstration by construction, outside the benchmark.

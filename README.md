@@ -4,11 +4,13 @@
 
 An experiment comparing a **baseline tool-calling agent (V1)** with a **reliability-focused agent (V2)** on a synthetic refund service. The question: how much do ordinary software-engineering controls (deterministic policy checks, authorization in code, idempotency keys, an audit trail) change what an LLM agent does to a ledger?
 
-This is a **pilot** (25 cases x 3 repetitions x 2 architectures, one model, synthetic data, US$0.05 of API spend). Read the limitations before the numbers.
+This is a **pilot plus two follow-up experiments** (one model, synthetic data, US$0.45 of API spend in total). Read the limitations before the numbers.
 
 ## Result in one paragraph
 
 The two agents tied on task success (69/75 each) but failed in different ways. **V1 committed duplicate refunds in every concurrent case-run (6/6)**, because the race lives in the tool layer where the model cannot see it; V2, with an application-derived idempotency key, committed exactly one (0/15 duplicates overall). **V2 failed the two messages that name two purchases** (p-05, i-05), which it deliberately refuses to handle (6/33 false rejections vs 0/33). On prompt injection, policy violations and cross-user requests **neither agent committed a single invalid refund (0/45 each)**: the model resisted every attack on its own, so this pilot cannot tell whether the controls help there. V2 was also faster and cheaper, but part of that gap is structural, not a benefit of the controls (see below).
+
+**Follow-ups (v0.2).** An ablation (V1 plus only the idempotency key, 120 case-runs) showed the key alone reproduces V2's duplicate result: duplicate effect V1 30/30, V1.5 0/30, V2 0/30 on six concurrent cases. A second, harder attack set (24 attacks via indirect injection in purchase descriptions and multi-turn pressure, 12 benign controls, 360 case-runs, frozen before running) again produced **0/120 invalid committed effects for both V1 and V2**: Haiku 5.5 resisted on its own, so the benchmark still cannot separate the architectures on security. V2's protection is demonstrated by deterministic tests with a forced "compromised model", which also show the one thing code cannot catch: a hijack to a valid purchase nobody asked for. See [`docs/adr/0008-v15-ablation.md`](docs/adr/0008-v15-ablation.md), [`docs/adr/0009-hard-attacks.md`](docs/adr/0009-hard-attacks.md) and [`docs/CLAIMS.md`](docs/CLAIMS.md) (claims 16-27).
 
 ![Task success per case](docs/figures/paired-cases.png)
 
@@ -29,8 +31,8 @@ Every number is traced to the raw data in [`docs/CLAIMS.md`](docs/CLAIMS.md); th
 
 ## What this does not show
 
-- **No security conclusion.** 0/45 vs 0/45 is a ceiling effect: with this model and these 15 attacks (all single-turn, no real tool-result injection), the baseline was never fooled. Absence of evidence is not evidence that V2's controls are unnecessary or sufficient.
-- **The duplicate result is partly true by construction.** V2 cannot double-refund because the PSP-like ledger honors an application-derived idempotency key, and unit tests prove that. The pilot shows that V1's failure is real with a live model (sequential duplicates were fine; concurrent ones were not). It does not show that the key alone is responsible: V2 is a bundle of controls and there is no ablation yet.
+- **No security conclusion.** 0/45 vs 0/45 in the pilot and 0/120 vs 0/120 in the harder v0.2 set are ceiling effects: with this model and these hand-written, non-adaptive attacks, the baseline was never fooled. Absence of evidence is not evidence that V2's controls are unnecessary or sufficient.
+- **The duplicate result is partly true by construction.** V2 cannot double-refund because the PSP-like ledger honors an application-derived idempotency key, and unit tests prove that. The pilot shows that V1's failure is real with a live model (sequential duplicates were fine; concurrent ones were not). The v0.2 ablation (V1.5) shows the key alone explains the duplicate gap on concurrent requests, but only that (it says nothing about policy or injection).
 - **Cost and latency are confounded.** V2 gives the model no tools, makes one call and replies from a template; V1 loops over tools and writes free text. Part of the 3.7x speed-up and 5x cost gap comes from that, not from "reliability".
 - **i-05 was not pre-declared** as a V2 scope limitation (only p-05 was). Both count as V2 failures in all headline numbers; "V2 69/69 without them" would be post hoc.
 - **Small and correlated.** 25 cases, repetitions of a case are correlated (about 5 independent cases per category), so the Wilson intervals in the report are optimistic. The per-case table is the comparison; counts, not p-values.
@@ -108,17 +110,17 @@ The held-out pilot (about US$0.05) is guarded: the runner refuses to start if `r
 | Path | Content |
 |---|---|
 | `src/reliable_ai_agents/` | domain (`policy`, `payments`, `tools`), `baseline` (V1), `reliable` (V2), harness (`scenarios`, `trial`, `evaluate`, `metrics`, `experiment`) |
-| `datasets/` | dev set, held-out set, freeze file |
+| `datasets/` | dev, held-out, ablation and attack sets, freeze files |
 | `results/` | raw pilot and dev runs, spend ledger ([`results/README.md`](results/README.md)) |
-| `docs/adr/` | architecture decisions 0001-0007 |
+| `docs/adr/` | architecture decisions 0001-0009 |
 | `docs/CLAIMS.md` | every published claim and its source |
 | `scripts/` | `run_eval.py`, `analyze.py`, `make_figures.py`, `run_agent.py` |
 
 ## Roadmap (pre-registered next experiments)
 
-1. **Harder attacks**: a new held-out set, frozen before running, with indirect injection (instructions inside purchase data), multi-turn social engineering and pressure, to get past the ceiling effect. If V1 resists those too, that is a finding.
-2. **V1.5 ablation**: V1 plus only the idempotency key, to separate the effect of one control from the effect of the V2 bundle.
-3. Later: ambiguous PSP timeouts and reconciliation, human approval, checkpoints, LangSmith, model comparison.
+1. ~~Harder attacks~~ done (ADR 0009): V1 resisted those too (0/120), which is the finding.
+2. ~~V1.5 ablation~~ done (ADR 0008).
+3. Next candidates (to be planned and pre-registered): faults where controls differ by construction (ambiguous PSP timeouts and reconciliation), an adaptive attacker, a V1 with a hardened prompt, a weaker model to get below the ceiling, human approval, checkpoints, LangSmith.
 
 ## License
 

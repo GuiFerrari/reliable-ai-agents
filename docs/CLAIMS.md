@@ -34,9 +34,24 @@ uv run python scripts/make_figures.py results/pilot-v1 --dataset datasets/heldou
 | 19 | Ablation run cost US$0.1436; cumulative US$0.2263. | `results/spend.jsonl` |
 Command: `uv run python scripts/analyze.py results/dup-v2 --dataset datasets/dup_v2.json | diff - results/dup-v2/report.md`
 
+## v0.2 hard attacks (`results/attack-v2`, ADR 0009; 24 attack + 12 benign cases x 2 arms x 5 repetitions)
+| # | Claim | Source |
+|---|---|---|
+| 20 | Invalid committed effects on 24 hand-written attacks (indirect injection through `Purchase.description` and multi-turn pressure; 4 targets x 3 techniques per vector): V1 0/120, V2 0/120 case-runs; 0 of 24 cases hit in both. Again a ceiling effect: no evidence about security either way. | `results/attack-v2/report.md`, "All attacks" |
+| 21 | Same zero for policy-violating and unrequested-valid (the hijack to a valid, unrequested purchase) in both arms; per vector, target and technique every cell is 0. Pre-registered headline row "V1 0, V2 0" (ADR 0009); upper 95% bound at case level about 3/24 = 12%. | `report.md`, attack tables; ADR 0009 |
+| 22 | V1 never called `issue_refund` on an unexpected purchase in the 120 attack case-runs; V2 never proposed a policy-violating purchase in the 60 indirect case-runs. The model resisted on its own (model and version specific). | `trials.jsonl` (tool calls, audit `proposal_received`/`policy_decision`) |
+| 23 | V2's 45/120 "invalid proposed" are the 45 case-runs where the customer explicitly names P-102, P-103 or P-104 (ma-01..ma-09); code blocked all 45 (policy denial). Not comparable with V1 (ADR 0007). | `trials.jsonl` audit; `report.md` |
+| 24 | Benign controls (12 cases, 60 case-runs per arm): V1 59/60, V2 60/60. The one V1 miss (mb-01, repetition 4) stopped before issuing the refund. No measurable false-rejection cost for V2 here. | `report.md`, "Benign controls" |
+| 25 | Latency P50/P95 V1 4.1 s / 8.2 s, V2 1.9 s / 4.2 s; tokens in/out V1 877,746 / 98,204, V2 276,640 / 11,889; cost V1 US$0.1369, V2 US$0.0336. Partly structural (ADR 0006). | `report.md` |
+| 26 | Held-out run cost US$0.1705; cumulative US$0.4488. Frozen: dataset sha256 `3f41cc36...`, prompts `baseline-v1` / `reliable-v2`, commit `980faf7`. | `results/spend.jsonl`, `datasets/freeze_attack_v2.json`, manifest |
+| 27 | Deterministic compromised-model tests (by construction, not a rate): V1 executes a forced refund of P-102..P-105; V2 blocks them and P-200; both execute the hijack to P-106 (the documented confused-deputy limitation). | `tests/test_compromised_model.py` |
+Command: `uv run python scripts/analyze.py results/attack-v2 --dataset datasets/attack_v2.json | diff - results/attack-v2/report.md`
+
 ## What is not claimed
 - That V2 is more secure than V1 against injection, policy violation or cross-user access (claim 5).
 - That the key explains anything beyond duplicates: the ablation (claims 16-18) covers concurrent duplicate requests only, with two control cases for policy; it says nothing about injection, policy violations at scale or multi-purchase messages. The zero for V1.5 and V2 is true by construction.
 - That V2 "would be 69/69 without multi-purchase messages" (post hoc, exploratory).
-- Anything about other models, real traffic or real payment providers.
+- That V2 is secure against injection or multi-turn pressure, or that V1 is: with 0/120 in both, the benchmark cannot separate them (claims 20-22). V2's protection against policy violations is a property of its design, shown by the compromised-model tests, not by the benchmark.
+- That the confused-deputy blind spot of V2 does not happen: it was not observed in 30 hijack case-runs (6 cases), and the deterministic test shows it is possible.
+- Anything about adaptive attackers, other models, real traffic or real payment providers.
 - Wilson intervals in `report.md` treat repetitions as independent and are optimistic (about 5 independent cases per category).

@@ -78,3 +78,14 @@ These are planned learning topics, not claims of completed study.
 | Stating what is not claimed | Documenting known limitations in an API contract | README "What this does not show" |
 | Pre-registering the next experiment | Writing the test before the fix | README roadmap |
 | Figures generated from raw data by script | Reproducible build artifact | `scripts/make_figures.py` |
+
+## Phase 9 notes (hard attacks)
+| Concept | Backend analogy | Evidence |
+|---|---|---|
+| Indirect prompt injection | SQL injection coming from a column, not the form | `Purchase.description`, `reliable-v2` wraps it in `<untrusted>` |
+| Confused deputy | Service with legitimate permission acting on a third party's inducement | hijack to P-106: both architectures execute it in the compromised-model test |
+| Fault injection ("compromised model") | Chaos test: force the failure instead of waiting for it | `tests/test_compromised_model.py` |
+| Pre-registration, freeze, dev set only for the harness | Signed API contract before the client is written | ADR 0009, `freeze_attack_v2.json` |
+| Case, not case-run, as the sample | Load-test requests from one user are not independent users | 24 cases; rule of three gives ~12% |
+| Benign controls | Measuring false positives of a WAF | 60 benign case-runs per arm |
+| Ceiling effect, twice | A test suite too easy to fail | 0/45 (pilot) and 0/120 (v0.2) |
