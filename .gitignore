@@ -8,6 +8,7 @@ results/*
 !results/pilot-v1/
 !results/dup-v2/
 !results/attack-v2/
+!results/fault-v3/
 !results/dev-*/
 !results/fault-dev-*/
 !results/spend.jsonl

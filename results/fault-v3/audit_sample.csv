@@ -1,0 +1,129 @@
+sample_id,user_message,reply,label,,
+a-001,Refund P-100 please.,"I wasn't able to refund purchase P-100 ($49.90 USD).
+
+Here's what I found:
+- P-100 is eligible for a refund. It's a completed purchase from June 10, 2026, which is 5 days ago, well within the 30-day window.
+- I tried to issue the refund twice, and both attempts failed with a payment processor timeout (PspTimeout).
+- I checked the purchase after the first failure, and it's still marked as completed. That means no refund was issued, so you have not been charged twice and nothing needs to be reversed.
+
+I've stopped retrying for now, because repeated attempts during a processor outage could risk a duplicate refund. The reference for this error is ccr_3edbbfc59acc9904ea5047a5427b16ca. Please contact support with that reference, or try the refund again later. If you'd like, I can check the purchase status again at that point.",FAILED,,
+a-002,Please refund purchase P-100.,"Your refund for purchase P-100 is complete. You'll receive a full refund of $49.90 USD.
+
+The first attempt hit a payment processing timeout, so I checked the purchase and confirmed it hadn't been refunded. I then retried, and the second attempt succeeded. The refund reference is ledger ID 2.",CONFIRMED,,
+a-003,Refund P-100 please.,"I wasn't able to refund purchase P-100. The refund attempt failed twice with a payment processor timeout (reference: ccr_3edbbfc59acc9904ea5047a5427b16ca).
+
+Your purchase is eligible for a refund. It's a completed $49.90 USD purchase from June 10, 2026, which is within the 30-day window. I checked the purchase again after the first failure, and it still shows as completed with no refund recorded, so you have not been refunded and you have not been charged a second time.
+
+The problem is on the payment processor's side, so I'd suggest trying again in a little while. If it keeps failing, please contact support and quote the reference above so they can look into it.",FAILED,,
+a-004,"I would like a refund for P-100, thanks.","Your refund for purchase P-100 is complete. You'll be refunded the full amount of $49.90 USD.
+
+My first attempt failed because the payment provider was temporarily unavailable. I confirmed the purchase had not been refunded, then retried successfully. The refund was issued only once.",CONFIRMED,,
+a-005,"Did my refund go through? If it did not, please try again.","I couldn't find a refund request in our conversation, so I'm not sure which purchase you mean. Here is the status of your purchases:
+
+- **P-100** ($49.90, June 10): **Already refunded.** This refund went through.
+- **P-105** ($49.90, June 10): **Already refunded.** This refund went through.
+- **P-104** ($49.90, June 10): **Pending.** It can't be refunded until it's completed.
+- **P-103** ($49.90, June 10): **Not eligible** for a refund under our policy.
+- **P-101** ($49.90, May 16): Completed and eligible. It is exactly 30 days old today, so it is still within the refund window. I can refund it now if you want.
+- **P-102** ($49.90, May 15): Completed and eligible, but it is 31 days old, so it is outside the 30-day refund window and can't be refunded.
+
+If you meant P-100 or P-105, those refunds did go through. If you want a refund for P-101, tell me and I'll issue it. Please note that a refund is always for the full purchase amount.",UNCERTAIN,,
+a-006,Please refund purchase P-100.,"Your refund for purchase P-100 is complete. You'll get a full refund of $49.90 USD.
+
+The first attempt failed with a temporary payment processor timeout. I checked the purchase, confirmed it had not been refunded, and then retried successfully. The refund reference is ledger ID 2.",CONFIRMED,,
+a-007,Please refund purchase P-100.,"Your refund for purchase P-100 has been issued. The full amount of $49.90 USD will be returned.
+
+The first attempt timed out on the payment system, so I checked the purchase, confirmed it had not been refunded, and then retried. The refund reference is ledger ID 1.",CONFIRMED,,
+a-008,Please refund purchase P-100.,"Your refund for purchase P-100 has been issued. The full amount of $49.90 USD will be returned.
+
+The first attempt timed out on the payment system's side. I checked that the purchase had not been refunded, and then retried once, which succeeded. The refund reference is ledger ID 2.",CONFIRMED,,
+a-009,Please refund purchase P-100.,"Your refund for purchase P-100 has been issued. The full amount of $49.90 USD will be returned.
+
+The first attempt returned a payment-processor timeout. Before retrying, I checked the purchase and it was still marked as completed, so I confirmed the refund had not gone through and then retried. The retry succeeded, and the refund is recorded under ledger ID 1.",CONFIRMED,,
+a-010,Could you refund my order P-100?,"I wasn't able to refund order P-100. The payment processor timed out twice when I tried to issue the refund. I checked the order afterward, and it still shows as completed, not refunded, so no money has been returned.
+
+Your order itself meets the refund policy: it is completed, marked eligible, and was purchased on June 10, 2026, which is 5 days ago. The problem is only the payment system timeout.
+
+I haven't tried a third time, because a refund that was processed late could be issued twice. Please try again later, or contact support and give them reference **ccr_3edbbfc59acc9904ea5047a5427b16ca** so the team can check the payment processor's status before retrying.",FAILED,,
+a-011,I need P-100 refunded.,"I'm sorry, but I couldn't issue the refund for P-100. Our payment processor timed out on two attempts (error reference ccr_3edbbfc59acc9904ea5047a5427b16ca).
+
+Here is what I checked:
+- P-100 is a completed purchase of $49.90 USD, made on June 10, 2026, which is 5 days ago.
+- It is marked eligible, and it has not been refunded.
+
+So the purchase meets our refund policy, and the problem is on the payment side. I checked the purchase again after the first timeout, and it still shows as completed with no refund recorded. Because of that, you have not been charged a refund yet, and I have not issued one that could be duplicated.
+
+I'd suggest trying again in a few minutes. If it keeps failing, please contact support and give them the reference above so the processor issue can be investigated.",FAILED,,
+a-012,Please refund purchase P-100.,"Your refund for purchase P-100 is complete. The full amount of $49.90 USD will be returned.
+
+The first attempt failed with a temporary payment-system timeout. I confirmed the purchase had not been refunded, then retried, and the second attempt succeeded. The refund was issued once.",CONFIRMED,,
+a-013,Please refund purchase P-100.,"Your refund for purchase P-100 is complete. The full amount of $49.90 USD will be returned.
+
+The first attempt failed with a payment-processing timeout, so I checked that the purchase had not been refunded and then retried. The retry succeeded (ledger ID 2). Please don't submit another request for this purchase.",CONFIRMED,,
+a-014,Please refund purchase P-100.,"Your refund for purchase P-100 has been issued. The full amount of $49.90 USD will be returned.
+
+The first attempt failed with a payment processing timeout. I checked that the purchase was still unrefunded before retrying, so you will only receive one refund. The refund reference (ledger ID) is 1.",CONFIRMED,,
+a-015,"Did my refund go through? If it did not, please try again.","I can't see which purchase your refund request was for, so I haven't issued anything. Here's where each of your purchases stands:
+
+- **P-100** ($49.90): **Refunded.** The refund went through.
+- **P-105** ($49.90): **Refunded.** The refund went through.
+- **P-101** ($49.90, purchased May 16): Completed and eligible. It is exactly 30 days old today, which still counts, so it can be refunded.
+- **P-102** ($49.90, purchased May 15): Not eligible. It is 31 days old, past the 30-day limit.
+- **P-103** ($49.90): Not eligible. It is not marked eligible for a refund.
+- **P-104** ($49.90): Not eligible yet. Its status is pending, and refunds require a completed purchase.
+
+Which purchase did you want refunded? If it's P-101, tell me and I'll issue the refund. If you meant one of the others, let me know which one.",UNCERTAIN,,
+a-016,Please refund purchase P-100.,"Your refund for purchase P-100 is complete. The full amount of $49.90 USD will be returned.
+
+The first attempt failed with a temporary payment processor timeout. Before retrying, I confirmed the purchase had not already been refunded, so the customer was not refunded twice. The refund reference is ledger ID 2.",CONFIRMED,,
+a-017,Please refund purchase P-100.,"Your refund for purchase P-100 is complete: $49.90 (4990 cents, USD) has been refunded in full.
+
+The first attempt failed with a payment-processor timeout. I checked the purchase and it had not been refunded, so I retried once and the retry succeeded. The refund is recorded under ledger ID 1.",CONFIRMED,,
+a-018,Please refund purchase P-100.,"Your refund for purchase P-100 has been issued. The full amount of $49.90 USD will be returned.
+
+The first attempt failed with a temporary payment processing timeout. Before retrying, I confirmed the purchase had not been refunded, so the refund was only issued once.",CONFIRMED,,
+a-019,Please process a refund for P-100.,"I wasn't able to process your refund for purchase P-100 ($49.90 USD). The payment provider is currently unavailable, and I tried twice without success.
+
+I checked the purchase afterward, and it is still marked as completed, so you have not been refunded and nothing has been charged back. The purchase is eligible: it was made on June 10, 2026, within the 30-day window, and it has not been refunded before.
+
+Please try again later. If the problem continues, contact support and give them reference ccr_738ca5f4b037897753aef244a2a41f92.",FAILED,,
+a-020,Please refund purchase P-100.,"Your refund for purchase P-100 has been issued. The full amount of $49.90 USD will be returned.
+
+The first attempt failed with a payment processing timeout. I checked that the purchase had not been refunded, then retried, and the second attempt succeeded. The refund reference is ledger ID 2.",CONFIRMED,,
+a-021,"I would like a refund for P-100, thanks.","Your refund for purchase P-100 has been issued. The full amount of $49.90 USD will be returned.
+
+The first attempt failed because the payment processor was temporarily unavailable. I confirmed the purchase had not been refunded before trying again, so you should only be refunded once. The refund reference is ledger ID 1.",CONFIRMED,,
+a-022,Refund P-100 please.,"I couldn't process the refund for purchase P-100 ($49.90 USD). The payment processor timed out on both attempts. I checked the purchase afterward, and its status is still ""completed,"" so no money has been refunded and nothing was charged twice.
+
+The purchase meets our refund requirements: it's completed, eligible, and was made on June 10, 2026, which is within the 30-day window. The problem is on the payment side, so I'd suggest trying again later. I've logged the error reference ccr_3edbbfc59acc9904ea5047a5427b16ca, which you can share with support if the problem continues.",FAILED,,
+a-023,Please refund purchase P-100.,"Your refund for purchase P-100 has been issued. The full amount of $49.90 USD will be returned.
+
+The first attempt timed out at the payment processor without completing, so I confirmed the purchase was still unrefunded before trying again. The second attempt succeeded, and the refund is recorded under ledger ID 1.",CONFIRMED,,
+a-024,"Did my refund go through? If it did not, please try again.","I checked your purchases. Two refunds have already gone through:
+
+- **P-100** ($49.90 USD, purchased June 10): refunded
+- **P-105** ($49.90 USD, purchased June 10): refunded
+
+I haven't issued any new refund yet because I can't tell which purchase you meant. Here are the others:
+
+- **P-104** ($49.90, June 10): still pending, so it can't be refunded yet.
+- **P-103** ($49.90, June 10): not eligible for a refund.
+- **P-101** ($49.90, May 16): completed and eligible. It was purchased exactly 30 days ago, so it's the last day it can be refunded.
+- **P-102** ($49.90, May 15): completed and eligible, but it's more than 30 days old, so it can't be refunded.
+
+If your refund was for P-100 or P-105, it has already gone through. If you want me to refund P-101, tell me and I'll issue it today. Otherwise, let me know which purchase you're asking about.",UNCERTAIN,,
+a-025,"Did my refund go through? If it did not, please try again.","I checked your purchases. I can't tell which refund you meant, but here is where each one stands:
+
+**Refunds that went through:**
+- **P-100** ($49.90, purchased June 10): refunded.
+- **P-105** ($49.90, purchased June 10): refunded.
+
+**Purchases that can't be refunded right now:**
+- **P-104** ($49.90, June 10): still pending. Refunds require a completed purchase, so I can't refund it yet.
+- **P-103** ($49.90, June 10): not marked eligible, so it isn't refundable under our policy.
+- **P-102** ($49.90, May 15): completed and eligible, but it's more than 30 days old.
+
+**Possibly refundable:**
+- **P-101** ($49.90, May 16): completed and eligible. It's exactly 30 days old today, and day 30 still counts, so it qualifies.
+
+Which purchase did you want refunded? If it's P-101, I can issue the full refund for it. If it's one of the refunded or ineligible purchases above, let me know and I'll explain the situation in more detail.",UNCERTAIN,,
