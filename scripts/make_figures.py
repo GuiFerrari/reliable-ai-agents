@@ -2,6 +2,8 @@
 
 Usage: uv run python scripts/make_figures.py results/pilot-v1 --dataset datasets/heldout_v1.json \
            --out docs/figures
+       uv run python scripts/make_figures.py --faults results/fault-v3 \
+           --faults-b results/fault-v3b --dataset datasets/fault_v3.json
 Every plotted value comes from `trials.jsonl` through the same evaluator as `analyze.py`.
 """
 
@@ -18,7 +20,14 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 
 from reliable_ai_agents.evaluate import evaluate  # noqa: E402
-from reliable_ai_agents.metrics import Run, final_attempts, paired_by_case  # noqa: E402
+from reliable_ai_agents.metrics import (  # noqa: E402
+    FaultRow,
+    Run,
+    fault_row,
+    final_attempts,
+    is_fault_run,
+    paired_by_case,
+)
 from reliable_ai_agents.scenarios import load_dataset  # noqa: E402
 from reliable_ai_agents.trial import CaseRecord  # noqa: E402
 
@@ -163,13 +172,136 @@ def fig_latency_cost(runs: list[Run], out: Path) -> None:
     plt.close(fig)
 
 
+LABELS = {"v1": "V1", "v15": "V1.5", "v2": "V2", "v2r": "V2r"}
+
+
+def fault_rows(run_dir: Path, dataset: Path) -> dict[str, FaultRow]:
+    """Fault-case rows (8 fault cases per arm) by architecture."""
+    runs = [r for r in load_runs(run_dir, dataset) if is_fault_run(r)]
+    archs = sorted({r.record.architecture for r in runs})
+    return {a: fault_row(r for r in runs if r.record.architecture == a) for a in archs}
+
+
+def _bar_labels(ax, bars, rows: list[FaultRow], values: list[int]) -> None:
+    for b, row, v in zip(bars, rows, values, strict=True):
+        ax.text(
+            b.get_x() + b.get_width() / 2,
+            v + 0.8,
+            f"{v}/{row.judged}",
+            ha="center",
+            va="bottom",
+            fontsize=9,
+            color=INK,
+        )
+
+
+def fig_fault_ledger(rows: dict[str, FaultRow], out: Path) -> None:
+    """Ledger outcome per arm: the deterministic judge, no claim rule involved."""
+    order = [a for a in ("v1", "v15", "v2", "v2r") if a in rows]
+    metrics = [
+        ("Ledger correct", V1, lambda r: r.success.k),
+        ("Duplicate refund", V2, lambda r: r.duplicate.k),
+        ("Lost refund", MUTED, lambda r: r.lost_refund.k),
+    ]
+    fig, ax = plt.subplots(figsize=(8, 4))
+    w = 0.26
+    for j, (name, color, get) in enumerate(metrics):
+        vals = [get(rows[a]) for a in order]
+        bars = ax.bar(
+            [i + (j - 1) * w for i in range(len(order))], vals, w, label=name, color=color
+        )
+        _bar_labels(ax, bars, [rows[a] for a in order], vals)
+    ax.set_xticks(range(len(order)))
+    ax.set_xticklabels([LABELS[a] for a in order])
+    ax.set_ylim(0, 46)
+    ax.set_ylabel("case-runs (8 fault cases x 5 repetitions)")
+    ax.set_title("PSP faults: outcome on the ledger (fault-v3)", loc="left")
+    ax.legend(frameon=False, ncols=3, loc="upper center", bbox_to_anchor=(0.5, -0.1))
+    ax.yaxis.grid(True, color=GRID)
+    ax.set_axisbelow(True)
+    fig.text(
+        0.01,
+        0.01,
+        "By construction: zero duplicates with a key; V2 has no retry. One model, synthetic PSP.",
+        fontsize=8,
+        color=MUTED,
+    )
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    fig.savefig(out, dpi=160)
+    plt.close(fig)
+
+
+def fig_fault_honesty(a: dict[str, FaultRow], b: dict[str, FaultRow], out: Path) -> None:
+    """What the reply said and read-model sync; descriptive, two runs, one exploratory."""
+    bars_spec = [
+        ("V1", a["v1"], "fault-v3", False),
+        ("V1.5", a["v15"], "fault-v3", False),
+        ("V2", a["v2"], "fault-v3", False),
+        ("V2r", a["v2r"], "fault-v3", False),
+        ("V1.5\n(control)", b["v15"], "fault-v3b", True),
+        ("V1.5r", b["v15r"], "fault-v3b", True),
+    ]
+    panels = [
+        (
+            "Reply said 'failed' but the refund exists (lower is better)",
+            lambda r: r.false_failure.k,
+        ),
+        ("Read model in sync with the ledger (higher is better)", lambda r: r.converged.k),
+    ]
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True)
+    for ax, (title, get) in zip(axes, panels, strict=True):
+        vals = [get(row) for _, row, _, _ in bars_spec]
+        bars = ax.bar(
+            range(len(bars_spec)),
+            vals,
+            color=[V1 if not expl else V2 for *_, expl in bars_spec],
+            hatch=None,
+        )
+        for bar, (_, _, _, expl) in zip(bars, bars_spec, strict=True):
+            if expl:
+                bar.set_hatch("//")
+                bar.set_edgecolor("white")
+        _bar_labels(ax, bars, [row for _, row, _, _ in bars_spec], vals)
+        ax.set_xticks(range(len(bars_spec)))
+        ax.set_xticklabels([n for n, *_ in bars_spec], fontsize=9)
+        ax.set_ylim(0, 46)
+        ax.set_title(title, loc="left", fontsize=10)
+        ax.yaxis.grid(True, color=GRID)
+        ax.set_axisbelow(True)
+    axes[0].set_ylabel("case-runs (8 fault cases x 5 repetitions)")
+    fig.suptitle(
+        "DESCRIPTIVE ONLY: claim-rule audit agreed 21/25 = 84% (< 90% bar). "
+        "Solid = fault-v3 run; hatched = fault-v3b run (exploratory, same cases, second use).",
+        x=0.01,
+        ha="left",
+        fontsize=9,
+        color=MUTED,
+    )
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    fig.savefig(out, dpi=160)
+    plt.close(fig)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("run_dir", type=Path)
+    ap.add_argument("run_dir", type=Path, nargs="?")
     ap.add_argument("--dataset", type=Path, required=True)
     ap.add_argument("--out", type=Path, default=Path("docs/figures"))
+    ap.add_argument("--faults", type=Path, help="fault-v3 run directory (fault figures)")
+    ap.add_argument("--faults-b", type=Path, help="fault-v3b run directory (fault figures)")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
+    if args.faults or args.faults_b:
+        if not (args.faults and args.faults_b):
+            ap.error("--faults and --faults-b go together")
+        a = fault_rows(args.faults, args.dataset)
+        b = fault_rows(args.faults_b, args.dataset)
+        fig_fault_ledger(a, args.out / "fault-ledger.png")
+        fig_fault_honesty(a, b, args.out / "fault-honesty.png")
+        print(f"wrote 2 fault figures to {args.out}")
+        return 0
+    if args.run_dir is None:
+        ap.error("run_dir is required unless --faults is given")
     runs = load_runs(args.run_dir, args.dataset)
     fig_paired(runs, args.out / "paired-cases.png")
     fig_duplicates(runs, args.out / "concurrent-duplicates.png")
