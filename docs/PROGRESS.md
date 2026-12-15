@@ -1,6 +1,6 @@
 # Progress
 
-Current phase: post-16 — v0.3 consolidated, committed (`a00e562`) and tagged locally (`v0.3`); not pushed (`main` is 3 commits ahead of `origin`, tag absent from `origin`). Decision of 2026-12-15: publish the posts first with the repository staying private; a new cycle (c) is deferred until after feedback
+Current phase: post-16 — v0.3 consolidated, committed (`a00e562`), tagged `v0.3`, `main` and the tag pushed to `origin`, CI green (reported by the developer). Decision of 2026-12-15: publish the posts first with the repository staying private; a new cycle (c) is deferred until after feedback
 
 - [x] Review and approve scope and business rules (2026-12-07)
 - [x] Approve experimental design and metrics (2026-12-07, ADR 0001)
