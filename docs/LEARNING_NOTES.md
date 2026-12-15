@@ -129,3 +129,12 @@ These are planned learning topics, not claims of completed study.
 | Stale read model after an unconfirmed payment | Cache not invalidated when the write outcome is unknown | f-07: 5/40 |
 | Script bug found only on the real data | Integration test missing a fixture shape | `audit_claims.py`, control cases |
 | Confound: lookup vs code | Two changes in one deploy | V2r vs V1.5 |
+
+## Phase 16 notes (consolidate and publish)
+| Concept | Backend analogy | Evidence |
+|---|---|---|
+| Reproducible report as release gate | Reproducible build before tagging | 5 reports byte-identical |
+| Kind of evidence per claim | Severity label on a finding | `docs/CLAIMS.md` column |
+| Headline stronger than the pre-registered row | Release notes promising what the test plan did not cover | README V1.5r sentence, corrected |
+| Figure carries its own caveat | Dashboard panel with its data-quality banner | `fault-honesty.png` |
+| Tag name matches scope | Not calling it 1.0 when the roadmap is unfinished | `v0.3` |
